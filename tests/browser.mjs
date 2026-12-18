@@ -20,7 +20,10 @@ for(const mobile of [false,true]){
  setup(p)
  const one=s=>p.locator(s).first()
  const hit=async s=>{let el=one(s);await el[mobile?'tap':'click']()}
- const nav=v=>hit('[data-view="'+v+'"]:visible')
+ const nav=async v=>{
+  if(mobile&&!['home','library','more'].includes(v))await hit('.mobile [data-view="more"]')
+  await hit('[data-view="'+v+'"]:visible')
+ }
  const action=a=>hit('[data-action="'+a+'"]:visible')
  const wait=s=>one(s).waitFor()
  const sql=async q=>(await db.query(q)).rows
@@ -34,6 +37,21 @@ for(const mobile of [false,true]){
  await p.fill('#password',id)
  await hit('#login-form button')
  await wait('#page')
+ await wait('#find-course')
+ assert.equal(await p.locator('.overview h1').textContent(),'穷理于物，践知于行。')
+ assert.equal(await p.locator('.visit[data-read]').count(),0)
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ if(!mobile){
+  await hit('#fold');assert.equal(await p.getAttribute('#fold','aria-expanded'),'false')
+  await hit('#fold')
+ }
+ await p.keyboard.press('Control+k')
+ assert.equal(await p.evaluate(()=>document.activeElement.closest('form').id),'find-course')
+ await p.fill('#find-course input','变压器')
+ await hit('#find-course button')
+ assert.equal(await p.inputValue('#search'),'变压器')
+ await nav('home');await hit('.overview .visit');assert.equal(await p.inputValue('#search'),'')
+ await nav('home')
  ok('login');await wordCases(p);ok('custom Word headings and equation')
  await nav('sections');await wait('text=测试目录')
  await nav('assets')
@@ -131,6 +149,7 @@ for(const mobile of [false,true]){
  await p.waitForFunction(()=>S.articles[0].rating===4)
  await hit('[data-open-course]')
  await wait('#read-markdown')
+ await nav('home');await hit('.visit[data-read]');await wait('#read-markdown')
  await action('archive');await wait('[data-action=restore]')
  await action('restore')
  await p.waitForFunction(()=>S.articles[0].status!=='archived')
@@ -169,6 +188,7 @@ for(const mobile of [false,true]){
  await historyUI(p,hit,wait,action,nav,sql)
  await nav('annotations')
  await wait('text=示例批注')
+ if(mobile){await nav('more');await hit('.more-bar summary')}
  await hit(mobile?'#mobile-logout':'#logout')
  await wait('#login-form')
  assert.equal((await sql('select count(*)::int n from kb_annotations'))[0].n,1)

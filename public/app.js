@@ -1,14 +1,14 @@
 function label() {
   return (
     {
-      home: "学习总览",
+      home: "学习总览", more: "更多",
       library: "全部课程",
       article: "课程阅读",
       editor: "课程编辑",
       sections: "课程目录",
       archives: "归档课程",
       versions: "历史版本",
-      assets: "图纸中心",
+      assets: "资料空间",
       annotations: "我的标注",
     }[S.view] || "知识库"
   );
@@ -26,39 +26,35 @@ function nav(v, t) {
 }
 function shell() {
   return (
-    '<div class="app"><aside class="side"><div class="brand"><div class="brandmark">水</div><div><b>水口工程知识库</b><small>SHUIKOU ENGINEERING</small></div></div><div class="navlabel">LEARN</div><div class="nav">' +
+    '<div class="app"><aside class="side"><div class="brand" title="水口工程知识库 · Shuikou Engineering Knowledge Library"><span aria-label="水口工程知识库">ShuikouEkl</span></div><div class="nav">' +
     nav("home", "学习总览") +
     nav("library", "全部课程") +
     nav("sections", "课程目录") +
     nav("archives", "归档课程") +
-    '</div><div class="navlabel">MANAGE</div><div class="nav">' +
+    '</div><div class="navlabel">管理</div><div class="nav">' +
     nav("versions", "历史版本") +
     nav("annotations", "我的标注") +
-    nav("assets", "图纸中心") +
-    '</div><div class="sidefoot"><div class="small muted">个人专业账户 · 东京节点</div><button class="btn soft" id="logout">退出登录</button></div></aside><main class="main"><header class="topbar"><div class="crumb">SHUIKOU KNOWLEDGE / <b>' +
+    nav("assets", "资料空间") +
+    '</div><div class="sidefoot"><button id="logout">'+navIcon("logout")+'退出登录</button></div></aside><main class="main"><header class="topbar"><button id="fold" aria-expanded="true" aria-label="切换侧边栏">'+navIcon("fold")+'</button><div class="crumb"><b>' +
     label() +
-    '</b></div><span class="workspace-label">个人知识库</span></header><div id="learning-dock" class="learning-dock" hidden></div><section class="content" id="page"></section></main></div><nav class="mobile">' +
+    '</b></div></header><div id="learning-dock" class="learning-dock" hidden></div><section class="content" id="page"></section></main></div><nav class="mobile">' +
     [
       ["home", "总览"],
       ["library", "课程"],
-      ["sections", "目录"],
-      ["assets", "图纸"],
-      ["annotations", "标注"],
-      ["versions", "版本"],
-      ["archives", "归档"],
+      ["more", "更多"],
     ]
       .map(
         (x) =>
           '<button data-view="' +
-          x[0] +
+          x[0] + '" aria-label="' + x[1] +
           '" class="' +
           (S.view === x[0] ? "active" : "") +
           '">' +
-          navIcon(x[0]) + x[1] +
+          navIcon(x[0]) +
           "</button>",
       )
       .join("") +
-    '<button id="mobile-logout">' + navIcon('logout') + '退出</button></nav>'
+    '</nav>'
   );
 }
 async function go(v, articleId, options={}) {
@@ -104,32 +100,6 @@ function card(a) {
     '<div class="cardbottom card-tools">'+ratingStars(a)+(S.view==='library'?'<div class="card-commands">'+
     '<button class="card-icon" data-action="share" data-id="'+esc(a.id)+'" title="分享 / 导出课程" aria-label="分享 / 导出课程">'+courseIcon('share')+'<span>分享</span></button>'+
     '<button class="card-icon danger-text" data-action="trash" data-id="'+esc(a.id)+'" title="删除（可恢复）" aria-label="删除课程">'+courseIcon('trash')+'<span>删除</span></button></div>':'')+'</div></article>';
-}
-function home() {
-  let p = S.articles.filter((a) => a.status === "published");
-  return (
-    '<div class="head home-hero"><div><h1>水电检修知识库</h1><p>围绕设备结构、工作原理、故障机理与检修实践，持续积累专业知识。</p></div></div><div class="stats"><div class="stat"><span>已发布课程</span><strong>' +
-    p.length +
-    '</strong></div><div class="stat"><span>知识分类</span><strong>' +
-    S.categories.length +
-    '</strong></div><div class="stat"><span>图纸资料</span><strong>' +
-    S.assets.length +
-    '</strong></div></div><div class="head"><h2>最近学习课程</h2><button class="btn soft" data-view="library">查看全部</button></div><div class="article-grid">' +
-    (p.slice(0, 4).map(card).join("") ||
-      '<div class="empty">课程尚未发布。</div>') +
-    '</div><div class="head" style="margin-top:25px"><h2>按专业方向浏览</h2></div><div class="chips">' +
-    S.categories
-      .map(
-        (c) =>
-          '<button class="chip" data-category="' +
-          c.id +
-          '">' +
-          esc(c.name) +
-          "</button>",
-      )
-      .join("") +
-    "</div>"
-  );
 }
 function library() {
   let l = S.articles.filter((a) => a.status !== "archived");
@@ -178,7 +148,7 @@ function library() {
 }
 function sections() {
   return (
-    '<div class="head"><div><div class="eyebrow">CURRICULUM</div><h1>课程目录</h1><p>此处是专业知识分类，不是每日课程正文里的章节。</p></div></div><div class="panel">' +
+    '<div class="head"><div><div class="eyebrow">CURRICULUM</div><h1>课程目录</h1><p>课程按专业分类。</p></div></div><div class="directory-counts">' + S.articles.filter(a=>a.status==='published'&&!a.deleted_at).length+' 门课程　·　'+S.categories.length+' 个分类　·　'+S.assets.length+' 份图纸</div><div class="panel">' +
     S.sections
       .map(
         (s) =>
@@ -217,7 +187,7 @@ function archives() {
 }
 function assets() {
   return (
-    '<div class="head"><div><div class="eyebrow">DRAWINGS & REFERENCES</div><h1>图纸中心</h1><p>私有存储，仅登录账号可访问；可上传原始图纸。</p></div></div><div class="assetgrid">' +
+    '<div class="head"><div><div class="eyebrow">DRAWINGS & REFERENCES</div><h1>资料空间</h1><p>私有存储，仅登录账号可访问；可上传原始图纸。</p></div></div><div class="assetgrid">' +
     S.assets
       .map(
         (a) =>
@@ -291,10 +261,13 @@ function renderApp() {
     $$(".nav button,.mobile button").forEach((b) =>
       b.classList.toggle("active", b.dataset.view === (["article","editor"].includes(S.view)?"library":S.view)),
     );
-    $(".crumb").innerHTML = "SHUIKOU KNOWLEDGE / <b>" + label() + "</b>";
+    $(".crumb").innerHTML = "<b>" + label() + "</b>";
   }
   renderView();
-  $("#mobile-logout").onclick = $("#logout").onclick = async () => {
+  bindOverview();
+  if(["sections","assets","annotations","versions","archives"].includes(S.view)) $('.mobile [data-view="more"]').classList.add("active");
+  if($("#mobile-logout")) $("#mobile-logout").onclick=()=>$("#logout").click();
+  $("#logout").onclick = async () => {
     if (saving || (dirty && !confirm("放弃修改并退出？"))) return;
     let { error } = await db.auth.signOut();
     if (error) return toast(error.message);

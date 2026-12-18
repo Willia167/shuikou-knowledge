@@ -111,6 +111,7 @@ async function openArticle(id, anchor, options={}) {
     S.annotations = marks;
     S.activeArticle = a.data;
     trackCourseTab(a.data);
+    if(a.data.status==="published") recordVisit(id);
     await go("article",null,{...options,scroll:anchor?0:scroll});
     if (anchor)
       requestAnimationFrame(() => {

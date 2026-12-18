@@ -1,10 +1,18 @@
 // Navigation state contains only route metadata, no course content.
 const navPaths={
- home:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
- library:'<rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/>',
- sections:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+ lines:'<path d="M3 7h18M3 17h11" stroke-width="2.25"/>',
+ gear:'<path d="M10 2h4l1.8 3 3.6.1 2 3.6-1.7 3.3 1.7 3.3-2 3.6-3.6.1-1.8 3h-4l-1.8-3-3.6-.1-2-3.6L4.3 12 2.6 8.7l2-3.6L8.2 5Z" stroke-linejoin="round" stroke-width="2.1"/><circle cx="12" cy="12" r="3.4" stroke-width="2.1"/>',
+ more:'<circle cx="6.5" cy="6.5" r="3.2"/><circle cx="17.5" cy="6.5" r="3.2"/><circle cx="6.5" cy="17.5" r="3.2"/><circle cx="17.5" cy="17.5" r="3.2"/>',
+ folder:'<path fill="#ecaa39" stroke="none" d="M2 6Q2 3 5 3H10L13 6H20Q22 6 22 9V18H2Z"/><rect x="1" y="8" width="21" height="13" rx="3" fill="#ffda69" stroke="none"/>',
+ fold:'<rect x="2.75" y="4" width="18.5" height="16" rx="4"/><path d="M9 4v16"/>',
+ search:'<circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/>',
+ arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
+ file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 12h6m-6 4h4"/>',
+ home:'<path d="M3.5 10Q3.5 9 5 8L10 4Q12 2.4 14 4L19 8Q20.5 9 20.5 10V18Q20.5 21 17.5 21H15V15Q15 14 14 14H10Q9 14 9 15V21H6.5Q3.5 21 3.5 18Z"/>',
+ library:'<path d="M3 4.5Q7 3 12 6Q17 3 21 4.5V19Q17 17.5 12 20Q7 17.5 3 19ZM12 6V20"/>',
+ sections:'<path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/>',
  archives:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/>',
- versions:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+ versions:'<path d="M3 5v5h5M3.5 10a8.7 8.7 0 1 1 1 6M12 7.5V12l3 2"/>',
  annotations:'<path d="M4 20h16M5 15l-1 4 4-1L20 6l-3-3z"/>',
  assets:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 3-5 5 7"/>',
  logout:'<path d="M10 4H4v16h6M10 12h11m-4-4 4 4-4 4"/>'

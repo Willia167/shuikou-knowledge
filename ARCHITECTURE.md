@@ -34,3 +34,7 @@ publication.js 负责 ZIP、Word 样式、表格网格和分页。word-math.js �
 ## 2026-12-18 课程历史与阅读性能
 
 20261218121551_article_history 增加 removed_at 和 kb_manage_history。函数核验登录者、课程归属、版本集合与状态，冲突时整批回滚。版本号沿用现存最大值加一，永久删除最高版本后编号可能复用。kb_article_reader 沿用调用方权限，结构化正文省去重复 Markdown。reader-cache.js 仅在内存保留最多三课，复用前核验更新时间。回退时先还原前端，再按 db/rollback 对应脚本处理。旧界面可见软删除记录，永久删除无法通过脚本恢复。
+
+## ShuikouEkl 学习总览
+
+overview.js 管理首页、侧栏折叠与最近访问。localStorage 按用户分区，仅留 12 个课程 ID 和时间，渲染时按当前权限列表过滤取前四。sekl.css 在移动样式后加载，品牌和问候使用本地 Inter 与 Noto Sans SC 子集，变更文案时更新字形。其余使用系统字体与内联 SVG。
