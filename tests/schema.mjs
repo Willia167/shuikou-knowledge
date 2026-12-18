@@ -1,3 +1,4 @@
+import {historyChecks} from './history.mjs'
 import {PGlite} from '@electric-sql/pglite'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
@@ -14,6 +15,7 @@ try {
  create table storage.objects(bucket_id text,owner_id text,name text);alter table storage.objects enable row level security; grant usage on schema storage to authenticated; grant select,insert,delete on storage.objects to authenticated;`)
  await db.exec(fs.readFileSync(new URL('../db/bootstrap.sql.in',import.meta.url),'utf8').replaceAll('__TEST_OWNER_UUID__',id))
  await db.exec(fs.readFileSync(new URL('../db/migrations/20261218112952_course_originals.sql',import.meta.url),'utf8'))
+ await db.exec(fs.readFileSync(new URL('../db/migrations/20261218121551_article_history.sql',import.meta.url),'utf8'))
  await db.exec(`set role authenticated; set test.uid='${id}';
  insert into kb_articles(title,slug) values('Example','example');
  update kb_articles set status='published',published_at=now();`)
@@ -21,6 +23,7 @@ try {
  assert.equal(await count('kb_articles'),1)
  assert.equal(await count('kb_content_versions'),2)
  const course=(await db.query('select id from kb_articles')).rows[0].id
+ await historyChecks(db,course,id)
  const upload=key=>db.query("insert into storage.objects values('kb-course-originals',$1,$2)",[id,key])
  await upload(id+'/'+course+'/ZmlsZQ.md')
  await assert.rejects(upload(id+'/'+randomUUID()+'/ZmlsZQ.md'),/row-level security/)

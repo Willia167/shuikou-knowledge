@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+
+export async function historyChecks(db,course,owner){
+ const ids=(await db.query('select id from kb_content_versions where entity_id=$1',[course])).rows.map(r=>r.id)
+ const request=(operation,keys=ids)=>db.query('select kb_manage_history($1,$2::uuid[],$3)',[course,keys,operation])
+ await assert.rejects(request('purge'),/版本列表/)
+ await assert.rejects(request('remove',[ids[0],randomUUID()]),/版本列表/)
+ assert.equal((await db.query('select count(*)::int n from kb_content_versions where removed_at is not null')).rows[0].n,0)
+ await request('remove')
+ await db.exec("set test.uid='"+randomUUID()+"'")
+ await assert.rejects(request('purge'),/不可访问/)
+ assert.equal((await db.query('select * from kb_article_reader')).rows.length,0)
+ await db.exec("set test.uid='"+owner+"'")
+ await request('undo')
+ await db.exec('begin')
+ await request('remove');await request('purge')
+ assert.equal((await db.query('select * from kb_content_versions')).rows.length,0)
+ const content=[{title:'模拟',sections:[{content:'模拟图片'.repeat(51000)}]}]
+ await db.query("update kb_articles set body_md=$1,content_blocks=$2 where id=$3", [JSON.stringify(content),JSON.stringify(content),course])
+ const size=async table=>JSON.stringify((await db.query('select * from '+table)).rows[0]).length
+ const old=await size('kb_articles'),slim=await size('kb_article_reader')
+ assert.ok(slim<old*.52)
+ await db.query("update kb_articles set body_md='legacy',content_blocks='[]' where id=$1",[course])
+ assert.equal((await db.query("select body_md from kb_article_reader")).rows[0].body_md,'legacy')
+ await db.exec('rollback')
+ console.log('OK scoped history, permanent deletion, atomic conflicts, legacy and slim reader')
+}
+
+export async function historyUI(p,hit,wait,action,nav,sql){
+ const current=await p.evaluate(()=>S.activeArticle.id)
+ const count=async()=>Number((await sql("select count(*) n from kb_content_versions where entity_type='article' and entity_id='"+current+"'"))[0].n)
+ const n=await count()
+ assert.equal(await p.evaluate(()=>{const src='data:image/png;base64,'+'A'.repeat(12000);return md('![original]('+src+')').includes(src)}),true)
+ assert.ok(await p.evaluate(async id=>{const r=await readCourse(id);return r.data.body_md===null&&r.data.content_blocks.length>0},current))
+ const before=(await sql("select count(*)::int n from kb_content_versions where entity_id<>'"+current+"'"))[0].n
+ await action('versions')
+ await wait('[data-vprev]')
+ assert.equal(await p.locator('.vh-card').count(),4)
+ const card='[data-course="'+current+'"]'
+ await hit(card+' [data-vprev]');await hit('#mb [data-op=remove]')
+ await p.waitForFunction(()=>!document.querySelector('#mb'))
+ await hit('[data-bin="1"]');await hit(card+' [data-op=undo]')
+ await p.waitForFunction(()=>!document.querySelector('.vh-card'))
+ await hit('[data-bin="0"]')
+ await hit(card+' [data-op=remove]')
+ await p.waitForFunction(id=>!document.querySelector('[data-course="'+id+'"] [data-vprev]'),current)
+ await hit('[data-bin="1"]')
+ assert.equal(await p.locator(card+' [data-vprev]').count(),n)
+ await hit(card+' [data-vprev]');await hit('#mb [data-op=purge]')
+ await p.waitForFunction(()=>!document.querySelector('#mb'))
+ assert.equal(await count(),n-1)
+ await hit(card+' [data-op=purge]')
+ await p.waitForFunction(()=>!document.querySelector('.vh-card'))
+ assert.equal(await count(),0)
+ assert.equal((await sql("select count(*)::int n from kb_content_versions where entity_id<>'"+current+"'"))[0].n,before)
+ await hit('[data-bin="0"]')
+ await p.fill('#vh-query','不存在的标题')
+ assert.equal(await p.locator('.vh-card').count(),0)
+ await p.evaluate(id=>openArticle(id),current)
+ await wait('#read-markdown')
+ await hit('#learning-dock [data-action=trash]')
+ await p.waitForFunction(id=>S.articles.find(a=>a.id===id).deleted_at,current)
+ await nav('archives');await action('untrash')
+ await p.waitForFunction(id=>!S.articles.find(a=>a.id===id).deleted_at,current)
+ console.log('OK version preview, undo, purge, course scope, toolbar deletion')
+}

@@ -21,4 +21,4 @@ for(const status of ['draft','published','archived']){
  assert.deepEqual(filters,status==='draft'?[['id','test'],['status','draft'],['updated_at','now']]:[])
  assert.equal(S.articles[0].status,status==='draft'?'published':status)
 }
-console.log('OK',manifest.files.length,'files, schema counts, mock publish',process.argv.includes('--baseline')?'and SHA-1':'')
+console.log('OK',fs.readdirSync('public',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).length,'files, schema counts, mock publish',process.argv.includes('--baseline')?'and SHA-1':'')

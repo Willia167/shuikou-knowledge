@@ -65,6 +65,7 @@ async function go(v, articleId, options={}) {
   if (saving) return;
   if (dirty && !confirm("还有未保存的修改，确定离开？")) return;
   const ticket = ++navigation;
+  if(v==="versions")S.versionArticle=articleId||null;
   if (v === "annotations") {
     try {
       const rows = await fetchAnnotations(articleId);
@@ -212,15 +213,6 @@ function archives() {
       )
       .join("") || '<div class="empty">暂无归档课程。</div>') +
     "</div>"+trashPanel()
-  );
-}
-function versions() {
-  return (
-    '<div class="head"><div><div class="eyebrow">VERSION HISTORY</div><h1>历史版本</h1><p>历史快照包含课程正文结构；恢复时章节、小节、编号和核心概括一并恢复。</p></div></div><div class="panel"><div class="field"><label>选择课程</label><select id="varticle"><option value="">选择课程</option>' +
-    S.articles
-      .map((a) => '<option value="' + a.id + '">' + esc(a.title) + "</option>")
-      .join("") +
-    '</select></div><div id="vlist" class="small muted">选择课程后显示历史版本。</div></div>'
   );
 }
 function assets() {
@@ -371,10 +363,7 @@ function wire() {
   $$('[data-action="versions"]').forEach(
     (b) =>
       (b.onclick = () => {
-        S.versionArticle = b.dataset.id;
-        go("versions");
-        $("#varticle").value = b.dataset.id;
-        loadVersions(b.dataset.id);
+        go("versions",b.dataset.id);
       }),
   );
   $$('[data-action="bookmark"]').forEach(
@@ -414,8 +403,7 @@ function wire() {
       }, 160);
     };
   }
-  if ($("#varticle"))
-    $("#varticle").onchange = (e) => loadVersions(e.target.value);
+  if(S.view==="versions")loadVersions();
   $$('[data-action="viewasset"]').forEach(
     (b) => (b.onclick = () => viewAsset(b.dataset.id)),
   );
@@ -435,7 +423,7 @@ function wire() {
         if (x) openArticle(x.article_id, x.id);
       }),
   );
-  if ($("#read-markdown")) applyAnnotations();
+  if ($("#read-markdown") && S.annotations.length) applyAnnotations();
 }
 function wireChapterActions() {
   $$('[data-action="adds"]').forEach(
@@ -639,61 +627,6 @@ async function bookmark(id) {
   if (S.view === "article" && S.activeArticle?.id === id) renderApp();
   toast(x ? "已取消收藏" : "已收藏");
 }
-async function loadVersions(id) {
-  const list = $("#vlist");
-  list.textContent = id ? "正在加载…" : "请选择课程";
-  if (!id) return;
-  let { data, error } = await db
-    .from("kb_content_versions")
-    .select("id,version_number,action,changed_at,title:snapshot->>title")
-    .eq("entity_type", "article")
-    .eq("entity_id", id)
-    .order("version_number", { ascending: false });
-  if (list !== $("#vlist") || $("#varticle").value !== id) return;
-  if (error) {
-    $("#vlist").textContent = "读取失败：" + error.message;
-    return;
-  }
-  S.versions = data || [];
-  $("#vlist").innerHTML =
-    S.versions
-      .map(
-        (v) =>
-          '<div class="row"><div><b>版本 ' +
-          v.version_number +
-          " · " +
-          esc(v.action) +
-          '</b><div class="small">' +
-          new Date(v.changed_at).toLocaleString() +
-          '</div><div class="small">' +
-          esc(v.title || "") +
-          '</div></div><div class="actions"><button class="btn soft" data-vprev="' +
-          v.id +
-          '">预览</button><button class="btn" data-vrestore="' +
-          v.id +
-          '">恢复</button></div></div>',
-      )
-      .join("") || '<div class="empty">暂无历史版本。</div>';
-  $$("[data-vprev]").forEach(
-    (b) =>
-      (b.onclick = async () => {
-        const a = await fetchSnapshot(b.dataset.vprev, id);
-        if (!a || !b.isConnected) return;
-        showModal(
-          "<h2>" +
-            esc(a.title) +
-            "</h2>" +
-            core(a) +
-            '<div class="markdown">' +
-            (a.content_blocks?.length ? structured(a) : md(a.body_md)) +
-            "</div>",
-        );
-      }),
-  );
-  $$("[data-vrestore]").forEach(
-    (b) => (b.onclick = () => restoreVersion(b.dataset.vrestore, id)),
-  );
-}
 async function fetchSnapshot(vid, id) {
   const { data, error } = await db
     .from("kb_content_versions")
@@ -706,14 +639,14 @@ async function fetchSnapshot(vid, id) {
     toast(error.message);
     return;
   }
-  return data.snapshot;
+  return data?.snapshot;
 }
-async function restoreVersion(vid, id) {
+async function restoreVersion(vid, id, dialog) {
   if (S.articles.find(a=>a.id===id)?.deleted_at) return toast("请先从回收站恢复课程");
   if (!confirm("恢复此版本？当前内容会自动保留为新的历史版本。")) return;
   const current = S.articles.find((a) => a.id === id);
   const s = await fetchSnapshot(vid, id);
-  if (!s || !current || $("#varticle")?.value !== id) return;
+  if (!s || !current || !dialog.isConnected) return;
   let keys = [
       "title",
       "slug",
@@ -751,7 +684,7 @@ async function restoreVersion(vid, id) {
     return;
   }
   await loadData();
-  if ($("#varticle")?.value === id) await openArticle(id);
+  if(dialog.isConnected){$("#modal-root").innerHTML="";await openArticle(id)}
   toast("已恢复历史版本");
 }
 function showModal(s) {

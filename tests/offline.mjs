@@ -19,6 +19,7 @@ export async function fixture(ctx,cdn){
  grant select,insert,update,delete on storage.objects to authenticated;`)
  await run(fs.readFileSync(new URL('../db/bootstrap.sql.in',import.meta.url),'utf8').replaceAll('__TEST_OWNER_UUID__',id))
  await run(fs.readFileSync(new URL('../db/migrations/20261218112952_course_originals.sql',import.meta.url),'utf8'))
+ await run(fs.readFileSync(new URL('../db/migrations/20261218121551_article_history.sql',import.meta.url),'utf8'))
  await run(`set role authenticated;set test.uid='${id}';
  insert into kb_curriculum_sections(owner_id,title,slug) values(auth.uid(),'测试目录','sample');
  insert into kb_assets(title,slug) values('测试图片','sample');
@@ -38,7 +39,7 @@ export async function fixture(ctx,cdn){
   const bind=x=>{params.push(x);return '$'+params.length}
   const filters=[]
   for(const [k,v] of q){
-   if(['select','order','columns'].includes(k))continue
+   if(['select','order','columns','limit','offset'].includes(k))continue
    if(v==='is.null')filters.push(ident(k)+' IS NULL')
    else {assert.ok(v.startsWith('eq.'),v);filters.push(ident(k)+'='+bind(v.slice(3)))}
   }
@@ -48,7 +49,7 @@ export async function fixture(ctx,cdn){
   const method=req.method()
   if(method==='GET'){
    const order=q.get('order')?.split('.')
-   return query('SELECT '+fields+' FROM '+table+where+(order?' ORDER BY '+ident(order[0])+(order[1]==='desc'?' DESC':''):''))
+   return query('SELECT '+fields+' FROM '+table+where+(order?' ORDER BY '+ident(order[0])+(order[1]==='desc'?' DESC':''):'' )+(q.has('limit')?' LIMIT '+Number(q.get('limit'))+' OFFSET '+Number(q.get('offset')):'' ))
   }
   if(method==='DELETE')return query('DELETE FROM '+table+where+' RETURNING *')
   const body=req.postDataJSON(),rows=Array.isArray(body)?body:[body],keys=Object.keys(rows[0])
@@ -119,6 +120,11 @@ export async function fixture(ctx,cdn){
    if(req.method()==='GET'&&p.startsWith('/storage/v1/object/')){const bytes=objects.get(p.slice('/storage/v1/object/'.length).replace(/^authenticated[/]/,''));return bytes?route.fulfill({body:bytes,contentType:'image/png',headers:{'access-control-allow-origin':'*'}}):reply({message:'not found'},404)}
    if(p==='/auth/v1/logout')return reply({})
    if(p==='/auth/v1/user')return reply(user)
+   if(p==='/rest/v1/rpc/kb_manage_history'){
+    const {course,ids,operation}=req.postDataJSON()
+    const result=await db.query('select public.kb_manage_history($1,$2::uuid[],$3) n',[course,ids,operation])
+    return reply(result.rows[0].n)
+   }
    assert.ok(p.startsWith('/rest/v1/kb_'))
    const rows=await rest(req,url)
    return reply(req.headers().accept?.includes('vnd.pgrst.object')?rows[0]??null:rows)

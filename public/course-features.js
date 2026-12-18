@@ -98,6 +98,7 @@ function renderLearningDock(){
    (a.source_type==='导入课程'?'<button class="btn soft" id="course-files">原件</button>':'')+
    (a.status==='draft'?'<button class="btn" data-action="publish" data-id="'+id+'">发布</button>':'')+
    (a.status!=='archived'?'<button class="btn soft danger-text" data-action="archive" data-id="'+id+'">归档</button>':'')+
+   '<button class="btn soft vh-danger" data-action="trash" data-id="'+id+'">删除</button>'+
    '</div></div>';
  }
  root.hidden=!bar;root.innerHTML=bar;

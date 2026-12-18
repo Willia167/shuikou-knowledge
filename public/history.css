@@ -1,0 +1,29 @@
+.vh-head{align-items:center;flex-wrap:wrap}
+.vh-toggle{display:flex;padding:4px;background:#e6ecea;border-radius:13px}
+.vh-toggle button,.vh-actions button,#vlist button{font:inherit;cursor:pointer;border:none;background:transparent}
+.vh-toggle button{padding:8px 18px;color:#60746d;font-size:14px;border-radius:10px}
+.vh-toggle [aria-pressed=true]{color:#185849;background:white;box-shadow:0 1px 5px #173b3217;font-weight:600}
+.vh-filter,.vh-title,.vh-actions,.vh-buttons{display:flex;align-items:center;gap:12px}
+.vh-filter{margin:20px 0;justify-content:space-between}
+.vh-filter input{width:min(380px,56%);min-width:0;border:1px solid #dce4e0;background:white;border-radius:12px;padding:11px 15px}
+.vh-meta,#vh-total{color:#667971;font-size:13px}
+#vlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px;align-items:stretch}
+.vh-card{min-width:0;background:white;border:1px solid #e1e9e5;border-radius:18px;padding:22px 22px 12px;display:flex;flex-direction:column}
+.vh-card.vh-focus{border-color:#70ac9f}
+.vh-title{align-items:flex-start}
+.vh-title h2{margin:0 0 5px;font-size:18px;line-height:1.45;color:#203c34;overflow-wrap:anywhere}
+.vh-symbol{background:#edf5f2;padding:10px;border-radius:13px;color:#297667;display:flex}
+.vh-symbol svg{width:22px;height:22px}
+.vh-list{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0;flex:1;align-content:flex-start}
+#vlist .vh-list button{color:#215e52;background:#eff6f3;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600}
+#vlist .vh-list button:hover,#vlist .vh-list button:focus-visible{background:#226858;color:white}
+.vh-actions{border-top:1px solid #edf1ef;padding-top:6px;justify-content:flex-end}
+#vlist .vh-actions button{display:inline-flex;align-items:center;gap:5px;padding:8px 0;font-size:13px;color:#216955}
+.vh-actions svg{width:16px;height:16px}
+.vh-danger,.reader-tools .btn.vh-danger,#vlist .vh-actions .vh-danger{color:#ae4137}
+.vh-buttons{margin-bottom:20px;flex-wrap:wrap}
+.modal.vh-preview{max-width:950px;overflow-wrap:anywhere}
+.vh-preview h2{margin:8px 0 16px}
+@media(max-width:620px){.vh-toggle{width:100%}.vh-toggle button{flex:1}.vh-card{padding:15px 15px 7px}.vh-meta,#vh-total{font-size:12px}.vh-title h2{font-size:16px}.vh-symbol{display:none}.vh-filter{gap:6px}.vh-list{margin:15px 0}#vlist button{min-height:42px}.modal.vh-preview{padding:16px}}
+
+.vh-close{position:sticky;top:0;float:right;border:0;cursor:pointer;border-radius:50%;width:36px;height:36px;color:#286253;background:#ecf4f0;display:grid;place-items:center;z-index:2}.vh-close svg{width:21px;height:21px}

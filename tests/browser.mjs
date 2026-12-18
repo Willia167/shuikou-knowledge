@@ -1,3 +1,4 @@
+import {historyUI} from './history.mjs'
 import {wordCases} from './features.mjs'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -113,7 +114,8 @@ for(const mobile of [false,true]){
  ok('exports')
  await action('versions');await p.waitForFunction(()=>S.versions.length>=3)
  await hit('[data-vprev]');await wait('#mb h2');await hit('#mc')
- const old=p.locator('[data-vrestore]').last()
+ await hit('[data-vprev]')
+ const old=p.locator('[data-vrestore]')
  await old[mobile?'tap':'click']()
  await wait('[data-action=publish]')
  assert.equal(await p.evaluate(()=>S.activeArticle.title),'示例课程')
@@ -158,12 +160,13 @@ for(const mobile of [false,true]){
  await hit('#files-list .danger-text')
  await wait('text=没有保留原件')
  await hit('#mc')
- await action('versions');await p.waitForFunction(()=>S.versions.length===2)
- const original=p.locator('[data-vrestore]').last();await original[mobile?'tap':'click']()
+ await action('versions');await p.waitForFunction(()=>S.versions.filter(v=>v.entity_id===S.versionArticle).length===2)
+ await hit('.vh-focus [data-vprev]');const original=p.locator('[data-vrestore]');await original[mobile?'tap':'click']()
  await p.waitForFunction(()=>document.querySelector('#read-markdown img')?.naturalWidth>0)
- assert.ok(await p.evaluate(async()=> (await portableCourse(S.activeArticle)).body_md.includes('data:image/png')))
+ assert.ok(await p.evaluate(async()=> courseExportBody(await portableCourse(S.activeArticle)).includes('data:image/png')))
  assert.equal((await sql("select count(*)::int n from kb_articles"))[0].n,4)
  ok('import error recovery, private image, original byte equality and removal')
+ await historyUI(p,hit,wait,action,nav,sql)
  await nav('annotations')
  await wait('text=示例批注')
  await hit(mobile?'#mobile-logout':'#logout')

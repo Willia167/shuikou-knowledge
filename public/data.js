@@ -37,7 +37,7 @@ const $ = (s) => document.querySelector(s),
         })[c],
     ),
   uid = () => Math.random().toString(36).slice(2, 10);
-const md = (s) =>
+const renderMarkdown = (s) =>
   window.marked && window.DOMPurify
     ? privateMarkup(DOMPurify.sanitize(marked.parse(s || ""), {
         USE_PROFILES: { html: true, mathMl: true },
@@ -96,11 +96,13 @@ async function loadData() {
 async function openArticle(id, anchor, options={}) {
   if(saving||dirty)return;
   const ticket = ++navigation;
+  const hint=setTimeout(()=>{if(ticket===navigation)toast("正在打开课程…")},450);
   try {
     const [a, marks] = await Promise.all([
-      db.from("kb_articles").select("*").eq("id", id).single(),
+      readCourse(id),
       fetchAnnotations(id),
     ]);
+    clearTimeout(hint);
     if (ticket !== navigation) return;
     if (a.error) throw a.error;
     if (a.data.deleted_at) { toast("课程已移入回收站，请先恢复"); return go("archives",null,{replace:true}); }
@@ -120,6 +122,7 @@ async function openArticle(id, anchor, options={}) {
         else toast("原文已变化，未能唯一定位标注");
       });
   } catch (e) {
+    clearTimeout(hint);
     if (ticket === navigation) toast("课程加载失败：" + e.message);
   }
 }
@@ -129,4 +132,12 @@ async function fetchAnnotations(id) {
   const r = await query.order("created_at", { ascending: false });
   if (r.error) throw r.error;
   return r.data || [];
+}
+
+// Keep large embedded image payloads out of the Markdown tokenizer and sanitizer.
+function md(s){
+ if(!s||s.length<8192||!s.includes("data:image/"))return renderMarkdown(s)
+ const saved=[],prefix="KB"+crypto.randomUUID()+"-"
+ const compact=s.replace(/data:image\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/]{1024,}={0,2}/gi,src=>prefix+(saved.push(src)-1)+"X")
+ return renderMarkdown(compact).replace(new RegExp(prefix+"([0-9]+)X","g"),(_,i)=>saved[i])
 }

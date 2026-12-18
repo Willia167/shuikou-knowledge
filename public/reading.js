@@ -63,7 +63,7 @@ window.addEventListener('popstate',async e=>{
  }else{
   if(target.view==='versions')S.versionArticle=target.id;
   await go(target.view,target.id,opts);
-  if(target.view==='versions'&&target.id&&$('#varticle')){$('#varticle').value=target.id;loadVersions(target.id)}
+
  }
 });
 function prepareReading(){
