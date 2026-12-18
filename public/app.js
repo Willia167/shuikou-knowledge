@@ -6,10 +6,10 @@ function label() {
       article: "课程阅读",
       editor: S.editing?.id ? "编辑课程" : "新建课程",
       sections: "课程目录",
-      archives: "归档课程",
+      archives: "归档",
       versions: "历史版本",
       assets: "资料空间",
-      annotations: S.annotationFilter ? "本课标注" : "我的标注",
+      annotations: S.annotationFilter ? "本课标注" : "标注",
     }[S.view] || "知识库"
   );
 }
@@ -30,10 +30,10 @@ function shell() {
     nav("home", "学习总览") +
     nav("library", "全部课程") +
     nav("sections", "课程目录") +
-    nav("archives", "归档课程") +
+    nav("archives", "归档") +
     '</div><div class="navlabel">管理</div><div class="nav">' +
     nav("versions", "历史版本") +
-    nav("annotations", "我的标注") +
+    nav("annotations", "标注") +
     nav("assets", "资料空间") +
     '</div><div class="sidefoot"><button id="logout">'+navIcon("logout")+'退出登录</button></div></aside><main class="main"><header class="topbar"><button id="fold" aria-expanded="true" aria-label="切换侧边栏">'+navIcon("fold")+'</button><div class="crumb"><b>' +
     label() +
@@ -148,7 +148,7 @@ function library() {
 }
 function sections() {
   return (
-    '<div class="head"><div><div class="eyebrow">CURRICULUM</div><h1>课程目录</h1><p>课程按专业分类。</p></div></div><div class="directory-counts">' + S.articles.filter(a=>a.status==='published'&&!a.deleted_at).length+' 门课程　·　'+S.categories.length+' 个分类　·　'+S.assets.length+' 份图纸</div><div class="panel">' +
+    '<div class="head"><div><div class="eyebrow">CURRICULUM</div><h1>课程目录</h1></div></div><div class="panel">' +
     S.sections
       .map(
         (s) =>
@@ -169,7 +169,7 @@ function sections() {
 function archives() {
   let l = S.articles.filter((a) => a.status === "archived" && !a.deleted_at);
   return (
-    '<div class="head"><div><div class="eyebrow">ARCHIVE</div><h1>归档课程</h1><p>归档不会物理删除内容，历史版本保留。</p></div></div><div class="panel">' +
+    '<div class="head"><div><div class="eyebrow">ARCHIVE</div><h1>归档</h1></div></div><div id="archive-help" hidden>归档不会物理删除内容，历史版本保留。</div><div class="panel">' +
     (l
       .map(
         (a) =>
@@ -181,13 +181,13 @@ function archives() {
           a.id +
           '">恢复发布</button></div>',
       )
-      .join("") || '<div class="empty">暂无归档课程。</div>') +
+      .join("") || '<div class="empty">暂无归档。</div>') +
     "</div>"+trashPanel()
   );
 }
 function assets() {
   return (
-    '<div class="head"><div><div class="eyebrow">DRAWINGS & REFERENCES</div><h1>资料空间</h1><p>私有存储，仅登录账号可访问；可上传原始图纸。</p></div></div><div class="assetgrid">' +
+    '<div class="head"><div><div class="eyebrow">DRAWINGS & REFERENCES</div><h1>资料空间</h1><p>私有存储，仅登录账号可访问。</p></div></div><div class="directory-counts">' + S.articles.filter(a=>a.status==='published'&&!a.deleted_at).length+' 门课程　·　'+S.categories.length+' 个分类　·　'+S.assets.length+' 份图纸</div><div class="assetgrid">' +
     S.assets
       .map(
         (a) =>
@@ -210,15 +210,15 @@ function assets() {
 function annotations() {
   return (
     '<div class="head"><div><div class="eyebrow">PERSONAL ANNOTATIONS</div><h1>' +
-    (S.annotationFilter ? "本课标注" : "我的标注") +
-    '</h1><p>集中查看课程高亮与批注，点击即可回到原文。</p></div></div><div class="panel">' +
+    (S.annotationFilter ? "本课标注" : "标注") +
+    '</h1></div></div><div class="panel">' +
     (S.annotations.length
       ? S.annotations
           .map((x) => {
             let a = S.articles.find((y) => y.id === x.article_id);
             return (
               '<div class="annotation-row"><div><b>' +
-              esc(a?.title || "已归档课程") +
+              esc(a?.title || "已归档") +
               '</b><div><span class="mark mark-' +
               esc(x.color) +
               '">' +
@@ -265,6 +265,17 @@ function renderApp() {
     $(".crumb").innerHTML = "<b>" + label() + "</b>";
   }
   renderView();
+  if(S.view==="archives"){
+    const help=$("#archive-help")
+    const titles=document.querySelectorAll(".crumb b, #page .head h1")
+    for(const title of titles){
+      title.innerHTML='<button class="archive-title" aria-controls="archive-help" aria-expanded="false">归档<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>'
+      title.firstElementChild.onclick=()=>{
+        help.hidden=!help.hidden
+        for(const button of document.querySelectorAll(".archive-title"))button.setAttribute("aria-expanded",String(!help.hidden))
+      }
+    }
+  }
   bindOverview();
   if(["sections","assets","annotations","versions","archives"].includes(S.view)) $('.mobile [data-view="more"]').classList.add("active");
   if($("#mobile-logout")) $("#mobile-logout").onclick=()=>$("#logout").click();

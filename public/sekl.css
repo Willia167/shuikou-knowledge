@@ -170,3 +170,12 @@ background:linear-gradient(#ffffffa8,#ffffffde);
   #vlist .vh-symbol svg{width:18px;height:18px}
   #vlist .vh-list{margin:14px 0;gap:7px}
 }
+
+.archive-title{display:inline-flex;align-items:center;gap:6px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.archive-title svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.6;fill:none;transition:transform .16s}
+.archive-title[aria-expanded=true] svg{transform:rotate(180deg)}
+#archive-help{font-size:14px;color:var(--muted);margin-bottom:16px}
+@media(min-width:901px){
+ #page:is([data-page=sections],[data-page=archives],[data-page=annotations]) > .head:first-child{display:none}
+ #page[data-page=versions] .vh-head>div:first-child{display:none}
+}

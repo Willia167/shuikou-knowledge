@@ -1,5 +1,5 @@
 function versions(){
- return '<div class="head vh-head"><div><h1>历史版本</h1><p>选择版本查看当时的课程内容。删除版本不会影响当前课程。</p></div>'+
+ return '<div class="head vh-head"><div><h1>历史版本</h1></div>'+
  '<div class="vh-toggle"><button data-bin="0" aria-pressed="true">全部课程</button><button data-bin="1" aria-pressed="false">已删除</button></div></div>'+
  '<div class="vh-filter"><input type="search" id="vh-query" placeholder="搜索课程名称" aria-label="搜索课程名称"><span id="vh-total" role="status"></span></div>'+
  '<div id="vlist">正在读取版本目录…</div>'
