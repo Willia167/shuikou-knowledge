@@ -10,3 +10,7 @@
 已用 GitHub CLI 完成设备授权。从远端新克隆的 shuikou-dev 为开发副本，main 跟踪 origin/main，验证分支跟踪同名远端。git fsck 通过。原 shuikou-knowledge 目录和 Bundle 仅用于恢复。便携 CLI 位于本机开发副本 .git/tools，凭据助手及代理仅配置在该仓库。移动目录后需要重新配置助手路径。新电脑请独立登录，勿复制凭据。
 
 首次接手先执行 git status -sb、git fetch origin 与 git branch -vv。未合并时从 handover-verify-20261218 查阅本次交接材料。测试记录与复现命令见 [REGRESSION.md](REGRESSION.md)。不要将预览提升至生产。新测试未修改 public、数据库基线或部署配置。
+
+## 后续开发
+
+功能分支 feature/course-resources 基于交接验证分支。合并后以远程 main 为准，查看 FEATURES.md、TESTING.md 与 Actions。新增原件桶迁移已执行，禁止重复应用。原件和图纸均不进入 Git。原站部署号仅作历史恢复参考。

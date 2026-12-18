@@ -1,5 +1,7 @@
 # 2026-12-18 隔离回归记录
 
+以下是初次交接基线，当前版测试增量见 [TESTING.md](TESTING.md)。
+
 测试基于 GitHub main 92a126e 的 public 文件。Playwright Core 1.56.1 启动独立、无持久账号的 Chromium 浏览器上下文。每轮重新创建 PGlite 0.3.14 内存库和随机用户，执行 db/bootstrap.sql.in，结束关闭数据库。测试未读取个人课程或访问正式 API。
 
 | 浏览器 | 桌面 1440 × 900 | 触屏模拟 390 × 844 |

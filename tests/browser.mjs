@@ -129,7 +129,7 @@ for(const mobile of [false,true]){
  await p.waitForFunction(()=>!S.articles[0].deleted_at)
  ok('history search rating archive restore trash')
  await nav('library');await action('import')
- const zip=await p.evaluate(async()=>{const z=new JSZip();z.file('sample.md','# ZIP示例\\n\\n## 第一章 测试\\n\\n正文');return z.generateAsync({type:'base64'})})
+ const zip=await p.evaluate(async()=>{const z=new JSZip();z.file('folder/sample.md','# ZIP示例\n\n## 第一章 测试\n\n正文\n\n![图](../fig/test.png)');z.file('fig/test.png',document.createElement('canvas').toDataURL().split(',')[1],{base64:true});z.file('missing.md','![missing](no.png)');return z.generateAsync({type:'base64'})})
  downloads.push({name:'sample.zip',mimeType:'application/zip',buffer:Buffer.from(zip,'base64')})
  downloads.push({name:'empty.md',mimeType:'text/markdown',buffer:Buffer.alloc(0)})
  await p.setInputFiles('#ifiles',downloads)
