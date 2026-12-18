@@ -1,0 +1,47 @@
+name: Knowledge base regression
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked test packages
+        run: npm ci --prefix tests --ignore-scripts
+      - name: Static checks and publish conflict tests
+        run: npm test
+      - name: Temporary PostgreSQL and policy checks
+        run: node tests/schema.mjs
+      - name: Verify build
+        env:
+          SUPABASE_URL: https://offlineonly.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_OFFLINE_ONLY
+        run: npm run build
+      - name: Desktop and touch tests
+        shell: pwsh
+        env:
+          CHANNEL: ${{ matrix.browser }}
+        run: |
+          ./tests/cache.ps1
+          node tests/browser.mjs
+          if ($LASTEXITCODE) { throw "Browser tests failed" }
+      - name: Report results
+        if: always()
+        shell: pwsh
+        run: |
+          "### ${{ matrix.browser }} · ${{ job.status }}" >> $env:GITHUB_STEP_SUMMARY
+          "Desktop and simulated touch · isolated database · no production credentials" >> $env:GITHUB_STEP_SUMMARY

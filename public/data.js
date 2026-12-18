@@ -39,7 +39,7 @@ const $ = (s) => document.querySelector(s),
   uid = () => Math.random().toString(36).slice(2, 10);
 const md = (s) =>
   window.marked && window.DOMPurify
-    ? DOMPurify.sanitize(marked.parse(s || ""), {
+    ? privateMarkup(DOMPurify.sanitize(marked.parse(s || ""), {
         USE_PROFILES: { html: true },
         ALLOW_DATA_ATTR: false,
         FORBID_TAGS: [
@@ -56,7 +56,7 @@ const md = (s) =>
           "embed",
         ],
         FORBID_ATTR: ["style", "id", "name", "class", "srcset"],
-      })
+      }))
     : "<pre>" + esc(s) + "</pre>";
 let toastTimer;
 function toast(t) {

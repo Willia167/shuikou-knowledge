@@ -31,7 +31,7 @@ function openExport(id){
  modal.innerHTML='<div class="modalback"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="export-title"><h2 id="export-title">分享 / 导出课程</h2><p class="small muted">'+esc(a.title)+'</p><div class="export-options">'+
  '<button class="export-choice" data-export="docx"><span><b>Word 文档 · DOCX</b><small>可编辑，保留标题、表格、图片</small></span><span>下载</span></button>'+
  '<button class="export-choice" data-export="md"><span><b>Markdown · MD</b><small>保留章节与原始内容</small></span><span>下载</span></button>'+
- '<button class="export-choice" data-export="pdf"><span><b>PDF 文档</b><small>打开打印预览，选择保存为 PDF</small></span><span>预览</span></button></div><p class="small muted">导出仅生成本地文件，不公开课程链接。</p><div class="actions"><button class="btn soft" id="export-close">关闭</button></div><p id="export-status" role="status" class="small"></p></div></div>';
+ '<button class="export-choice" data-export="direct"><span><b>下载 PDF</b><small>保留中文和插图，按 A4 分页</small></span><span>下载</span></button><button class="export-choice" data-export="pdf"><span><b>浏览器打印</b><small>打开打印预览，选择保存为 PDF</small></span><span>预览</span></button></div><p class="small muted">导出仅生成本地文件，不公开课程链接。</p><div class="actions"><button class="btn soft" id="export-close">关闭</button></div><p id="export-status" role="status" class="small"></p></div></div>';
  const close=()=>{modal.innerHTML=''};
  $('#export-close').onclick=close;
  $$('[data-export]').forEach(b=>b.onclick=async()=>{
@@ -41,9 +41,10 @@ function openExport(id){
   if(format==='pdf'){printWin=window.open('','_blank');if(!printWin){status.textContent='浏览器拦截了新窗口，请允许弹窗后重试。';return}try{printWin.opener=null;printWin.document.title='准备课程文档';printWin.document.body.textContent='正在准备课程，请稍候…'}catch{}}
   buttons.forEach(x=>x.disabled=true);status.textContent='正在准备课程和图片…';
   try{
-   const data=await readExportCourse(id);
+   const data=await portableCourse(await readExportCourse(id));
    if(format==='md')await exportMarkdown(data);
    else if(format==='docx')await exportDocx(data);
+   else if(format==="direct")await directPDF(data,status);
    else await exportPrint(data,printWin);
    if(status.isConnected)status.textContent=format==='pdf'?'已打开打印预览，请选择「保存为 PDF」。':'文件已准备并发起下载。';
   }catch(e){if(printWin&&!printWin.closed)printWin.close();if(status.isConnected)status.textContent='导出失败：'+e.message;toast('导出失败：'+e.message)}
@@ -121,9 +122,9 @@ async function buildDocx(a){
   const tag=n.tagName;
   if(/^H[1-6]$/.test(tag))return docPara(inline(n),'Heading'+Math.min(4,+tag[1]));
   if(tag==='TABLE'){
-   const rows=[...n.rows],cols=Math.max(1,...rows.map(row=>[...row.cells].reduce((s,c)=>s+(c.colSpan||1),0))),width=Math.max(300,Math.floor(9000/cols));
+   const rows=tableGrid(n),cols=Math.max(1,...rows.map(row=>row.length)),width=Math.max(300,Math.floor(9000/cols));
    let table='<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="BECBC4"/>').join('')+'</w:tblBorders></w:tblPr><w:tblGrid>'+Array(cols).fill('<w:gridCol w:w="'+width+'"/>').join('')+'</w:tblGrid>';
-   for(let i=0;i<rows.length;i++){table+='<w:tr>'+ (i===0?'<w:trPr><w:tblHeader/></w:trPr>':'')+[...rows[i].cells].map(cell=>'<w:tc><w:tcPr><w:tcW w:w="'+width*(cell.colSpan||1)+'" w:type="dxa"/>'+(cell.colSpan>1?'<w:gridSpan w:val="'+cell.colSpan+'"/>':'')+(i===0?'<w:shd w:fill="E8F0EB"/>':'')+'</w:tcPr>'+([...cell.children].some(c=>['P','DIV','UL','OL'].includes(c.tagName))?[...cell.childNodes].map(block).join(''):docPara(inline(cell,{bold:i===0})))+'</w:tc>').join('')+'</w:tr>'}
+   for(let i=0;i<rows.length;i++){table+='<w:tr>'+ (i===0?'<w:trPr><w:tblHeader/></w:trPr>':'')+rows[i].filter(x=>x&&x!==true).map(({cell,merge})=>'<w:tc><w:tcPr><w:tcW w:w="'+width*(cell.colSpan||1)+'" w:type="dxa"/>'+(cell.colSpan>1?'<w:gridSpan w:val="'+cell.colSpan+'"/>':'')+(merge?'<w:vMerge w:val="'+merge+'"/>':'')+(i===0?'<w:shd w:fill="E8F0EB"/>':'')+'</w:tcPr>'+(merge==='continue'?'<w:p/>':[...cell.children].some(c=>['P','DIV','UL','OL'].includes(c.tagName))?[...cell.childNodes].map(block).join(''):docPara(inline(cell,{bold:i===0})))+'</w:tc>').join('')+'</w:tr>'}
    return table+'</w:tbl>';
   }
   if(tag==='UL'||tag==='OL')return [...n.children].map((li,i)=>docPara(docRun(tag==='OL'?(i+1)+'. ':'• ')+[...li.childNodes].filter(c=>!['UL','OL'].includes(c.tagName)).map(c=>inline(c)).join(''),'ListParagraph')+[...li.children].filter(c=>['UL','OL'].includes(c.tagName)).map(block).join('')).join('');

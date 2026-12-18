@@ -1,0 +1,40 @@
+/* Keep existing navigation, reading tabs, zoom and annotation controls. */
+:root{--radius:14px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.main,.content,.markdown,.reader-tools,.modal,.import-preview section{min-width:0}
+.markdown,.modal,.import-preview summary,#files-list{overflow-wrap:anywhere}
+.markdown img{max-width:100%;height:auto}
+.markdown table{display:block;max-width:100%;overflow-x:auto}
+.btn:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #4986ae;outline-offset:2px}
+.import-preview .panel{border:0;box-shadow:none}
+.import-preview details{margin:14px 0}
+.import-preview summary{cursor:pointer;color:var(--muted)}
+.keep-original{display:flex;align-items:center;gap:9px;font-size:14px;min-height:42px;cursor:pointer}
+.keep-original input{width:18px;height:18px;min-height:0;accent-color:#146953}
+.import-issues,#iprev{white-space:pre-line;color:#99501b;line-height:1.7;overflow-wrap:anywhere}
+.import-issues{background:#fff4e7;padding:12px 16px;border-radius:12px;margin-bottom:16px}
+#files-list h3{font-size:16px}
+.reader-tool-scroll{min-width:0;overflow-x:auto;scrollbar-width:thin}
+.reader-tool-scroll .btn{white-space:nowrap}
+@media(max-width:640px){
+ .import-preview{padding:18px!important}
+ .import-preview section.panel{padding:14px!important}
+ .import-preview>.actions{bottom:-18px!important}
+ .import-preview .small{min-width:0}
+ .import-preview .pill{flex-shrink:0}
+ .reader-tool-scroll .btn,.modal button{min-height:40px}
+ .markdown{line-height:1.85}
+ .modal input[type=file]{max-width:100%}
+}
+.pdf-course{position:fixed;top:0;left:-9000px;width:720px;display:flow-root;box-sizing:border-box;background:white;color:#172b32;font:17px/1.75 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;overflow-wrap:anywhere}
+.pdf-course h1{font-size:32px;line-height:1.4}
+.pdf-course h2{font-size:24px;color:#135a52}
+.pdf-course h3{font-size:20px}
+.pdf-course img{display:block;max-width:100%;max-height:900px;object-fit:contain;margin:12px auto}
+.pdf-course pre{white-space:pre-wrap;word-break:break-word}
+.pdf-course table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px}
+.pdf-course td,.pdf-course th{border:1px solid #b6c9c7;padding:7px;overflow-wrap:anywhere}
+.pdf-course th{background:#eaf4f1}
+.pdf-course .core{padding:12px;background:#eef5f3;color:#193933}
+
+@media(min-width:901px){#page[data-page=article] :is(.article-head,.article-body){width:96%;max-width:1540px}.article-body{box-shadow:0 2px 12px #193c3109;border-radius:16px}.reader-tools{padding-block:4px}.reader-tools .btn{padding:7px 11px}.import-preview .panel{padding:18px!important}}

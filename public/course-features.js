@@ -95,6 +95,7 @@ function renderLearningDock(){
    '<button class="btn soft" data-annotation-list>本课标注</button>'+
    '<button class="btn soft" data-action="versions" data-id="'+id+'">历史版本</button>'+
    '<button class="btn soft" data-action="share" data-id="'+id+'">分享</button>'+
+   (a.source_type==='导入课程'?'<button class="btn soft" id="course-files">原件</button>':'')+
    (a.status==='draft'?'<button class="btn" data-action="publish" data-id="'+id+'">发布</button>':'')+
    (a.status!=='archived'?'<button class="btn soft danger-text" data-action="archive" data-id="'+id+'">归档</button>':'')+
    '</div></div>';
@@ -132,6 +133,7 @@ async function moveToTrash(id,restore=false){
 }
 function wireCourseFeatures(){
  bindRatings();bindDockControls();
+ if($("#course-files"))$("#course-files").onclick=()=>openOriginals(S.activeArticle.id);
  $$('[data-open-course]').forEach(b=>b.onclick=e=>{e.stopPropagation();openArticle(b.dataset.openCourse)});
  $$('[data-action="share"]').forEach(b=>b.onclick=e=>{e.stopPropagation();openExport(b.dataset.id)});
  $$('[data-action="trash"]').forEach(b=>b.onclick=e=>{e.stopPropagation();moveToTrash(b.dataset.id)});

@@ -288,7 +288,8 @@ function renderView() {
     }[S.view] || home;
   $("#page").dataset.page=S.view;
   $("#page").innerHTML = f();
-  if(S.view==="article") prepareReading();
+  if(S.view==="article") {prepareReading(); resolvePrivateImages($("#read-markdown"));}
+  if(S.view==="editor")resolvePrivateImages($("#editor-preview"));
   renderLearningDock();
   wire();
 }
@@ -399,7 +400,7 @@ function wire() {
           sections: [{ id: uid(), title: "", content: "" }],
         });
         $("#chapters").innerHTML = editorChapters();
-        $("#editor-preview").innerHTML = preview();
+        $("#editor-preview").innerHTML = preview(); resolvePrivateImages($("#editor-preview"));
         wireChapterActions();
       }),
   );
@@ -446,7 +447,7 @@ function wireChapterActions() {
         if (c) c.sections.push({ id: uid(), title: "", content: "" });
         $("#chapters").innerHTML = editorChapters();
         wireChapterActions();
-        $("#editor-preview").innerHTML = preview();
+        $("#editor-preview").innerHTML = preview(); resolvePrivateImages($("#editor-preview"));
       }),
   );
   $$('[data-action="delc"]').forEach(
@@ -457,7 +458,7 @@ function wireChapterActions() {
         editorBlocks = editorBlocks.filter((x) => x.id !== b.dataset.id);
         $("#chapters").innerHTML = editorChapters();
         wireChapterActions();
-        $("#editor-preview").innerHTML = preview();
+        $("#editor-preview").innerHTML = preview(); resolvePrivateImages($("#editor-preview"));
       }),
   );
   $$('[data-action="dels"]').forEach(
@@ -469,7 +470,7 @@ function wireChapterActions() {
         if (c) c.sections = c.sections.filter((x) => x.id !== b.dataset.id);
         $("#chapters").innerHTML = editorChapters();
         wireChapterActions();
-        $("#editor-preview").innerHTML = preview();
+        $("#editor-preview").innerHTML = preview(); resolvePrivateImages($("#editor-preview"));
       }),
   );
   $$('[data-action="up"],[data-action="down"]').forEach(
@@ -483,7 +484,7 @@ function wireChapterActions() {
         [editorBlocks[i], editorBlocks[j]] = [editorBlocks[j], editorBlocks[i]];
         $("#chapters").innerHTML = editorChapters();
         wireChapterActions();
-        $("#editor-preview").innerHTML = preview();
+        $("#editor-preview").innerHTML = preview(); resolvePrivateImages($("#editor-preview"));
       }),
   );
 }
@@ -525,6 +526,7 @@ async function saveArticle(status) {
           ? a?.published_at || new Date().toISOString()
           : null,
     };
+  await externalizeImages(p,a?.content_blocks?.length?a.content_blocks:a?.body_md);
   let r = a?.id
     ? await db
         .from("kb_articles")
@@ -757,6 +759,7 @@ function showModal(s) {
     '<div class="modalback" id="mb"><div class="modal">' +
     s +
     '<div class="actions" style="justify-content:flex-end"><button class="btn soft" id="mc">关闭</button></div></div></div>';
+  resolvePrivateImages($("#mb"));
   $("#mc").onclick = () => ($("#modal-root").innerHTML = "");
   $("#mb").onclick = (e) => {
     if (e.target.id === "mb") $("#modal-root").innerHTML = "";
@@ -797,8 +800,8 @@ async function uploadAsset(id) {
   input.onchange = async () => {
     let f = input.files?.[0];
     if (!f) return;
-    if (f.size > 15 * 1024 * 1024) {
-      toast("文件不能超过15MB");
+    if (f.size > 10 * 1024 * 1024) {
+      toast("文件不能超过 10 MiB");
       return;
     }
     let path =

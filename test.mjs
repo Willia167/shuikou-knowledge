@@ -9,6 +9,7 @@ for(const {path,uid} of manifest.files){
  if(p.endsWith('.js'))new vm.Script(read(p))
  if(process.argv.includes('--baseline'))assert.equal(createHash('sha1').update(fs.readFileSync(path.replace('src/','dist/'))).digest('hex'),uid,p)
 }
+for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.js')))new vm.Script(read('public/'+file),{filename:file})
 const sql=read('db/bootstrap.sql.in')
 for(const [re,n] of [[/CREATE TABLE public\./g,10],[/ENABLE ROW LEVEL SECURITY/g,10],[/CREATE POLICY /g,15],[/CREATE TRIGGER /g,6]])assert.equal(sql.match(re).length,n)
 const src=read('public/app.js').split('async function publishDraft')[1].split('async function archive')[0]

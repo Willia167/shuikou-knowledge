@@ -1,4 +1,6 @@
 const dependencies = {
+  html2canvas:["https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js","sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H"],
+  PDFLib:["https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js","sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"],
   mammoth: [
     "https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js",
     "sha384-F9c4WGfCRfzaY1ngABA8Z7qHFDuWabKbcwCb2Tk3Qf4njoUVhOChtw0UrXJmSp1y",
@@ -42,7 +44,7 @@ function wordMarkdown(html) {
     const tag = el.tagName;
     if (tag === "IMG") return "![](" + el.getAttribute("src") + ")";
     if (tag === "BR") return "  \n";
-    if (tag === "TABLE") return DOMPurify.sanitize(el.outerHTML);
+    if (tag === "TABLE" || tag==="OL" || tag==="UL") return DOMPurify.sanitize(el.outerHTML);
     const body = [...el.childNodes].map(convert).join("");
     if (/^H[1-6]$/.test(tag)) return "#".repeat(+tag[1]) + " " + body;
     if (tag === "LI")
@@ -113,18 +115,26 @@ function openCourseImport() {
   $("#iparse").onclick = async () => {
     const btn = $("#iparse");
     btn.disabled = true;
+    $("#ifiles").disabled=true;
     try {
       if (!importFiles.length) throw Error("请先选择文件");
-      let ds = [];
+      let ds = [], issues=[];
       for (let f of importFiles) {
+        const start=ds.length;
+        try {
+        if(!btn.isConnected)return;
+        if(!f.size)throw Error("空文件");
+        if(f.size>52428800)throw Error("超过 50 MiB");
         let ext = f.name.split(".").pop().toLowerCase(),
           raw;
         if (ext === "md") raw = await f.text();
         else if (ext === "docx") {
           await requireParser("mammoth");
+          const word=await prepareWord(f);
           let x = await mammoth.convertToHtml(
-            { arrayBuffer: await f.arrayBuffer() },
+            { arrayBuffer: word.buffer },
             {
+              styleMap:word.styles,
               convertImage: mammoth.images.inline(async (im) => ({
                 src:
                   "data:" +
@@ -135,23 +145,27 @@ function openCourseImport() {
             },
           );
           raw = wordMarkdown(x.value);
+          if(x.messages.length)issues.push(f.name+"："+x.messages.map(m=>m.message).slice(0,3).join("；"));
         } else if (ext === "zip") {
           await requireParser("JSZip");
-          let z = await JSZip.loadAsync(f);
+          let z = await checkedZip(f);
           for (let q of Object.values(z.files).filter(
             (x) => /\.md$/i.test(x.name) && !x.dir,
           )) {
+            try {
             raw = await q.async("string");
+            if(!raw.trim())throw Error("空文件");
             let dir = q.name.includes("/")
               ? q.name.slice(0, q.name.lastIndexOf("/") + 1)
               : "";
             for (let m of [...raw.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)]) {
               if (/^(https?:|data:)/i.test(m[2])) continue;
-              let im = z.file(imagePath(dir, m[2]));
+              let im = z.file(imagePath(dir, m[2].replace(/^<|>$/g,"").replaceAll("\\","/")));
               if (!im) throw Error("压缩包缺少图片：" + m[2]);
               if (im) {
+                if(!/\.(png|gif|webp|jpe?g)$/i.test(im.name))throw Error("不支持的图片格式："+im.name);
                 let b = await im.async("base64"),
-                  ex = m[2].split(".").pop().toLowerCase(),
+                  ex = im.name.split(".").pop().toLowerCase(),
                   mime =
                     ex === "png"
                       ? "image/png"
@@ -168,32 +182,39 @@ function openCourseImport() {
             }
             ds.push({
               title: q.name.split("/").pop().replace(/\.md$/i, ""),
-              source: f.name,
+              source: f.name, file:f,
               blocks: importBlocks(
                 raw,
                 "",
                 q.name.split("/").pop().replace(/\.md$/i, ""),
               ),
             });
+            }catch(e){issues.push(f.name+" / "+q.name+"："+e.message)}
           }
+          if(ds.length===start)throw Error("没有可导入的 Markdown");
           continue;
         } else throw Error("不支持：" + ext);
+        if(!raw.trim())throw Error("没有可识别的内容");
         ds.push({
           title: f.name.replace(/\.(docx|md)$/i, ""),
-          source: f.name,
+          source: f.name, file:f,
           blocks: importBlocks(raw, "", f.name.replace(/\.(docx|md)$/i, "")),
         });
+        }catch(e){issues.push(f.name+"："+e.message)}
       }
-      if (btn.isConnected) renderImportPreview(ds);
+      if(!btn.isConnected)return;
+      if(ds.length)renderImportPreview(ds,issues);
+      else $("#iprev").textContent=issues.join("\n");
     } catch (e) {
       toast("解析失败：" + e.message);
     } finally {
       btn.disabled = false;
+      if(btn.isConnected)$("#ifiles").disabled=false;
     }
   };
 }
 
-function renderImportPreview(ds) {
+function renderImportPreview(ds,issues=[]) {
   if (!ds.length) throw Error("没有找到 Markdown 文件");
   let r = $("#modal-root");
   r.innerHTML =
@@ -202,6 +223,7 @@ function renderImportPreview(ds) {
     ' 篇课程。确认标题和章节结构即可导入，核心概括可以留空。</p></div><span class="pill">' +
     ds.length +
     " 篇</span></div>" +
+    (issues.length?'<div class="import-issues" role="alert">未导入或需核对\n'+esc(issues.join("\n"))+'</div>':"") +
     ds
       .map(
         (d, i) =>
@@ -230,7 +252,7 @@ function renderImportPreview(ds) {
                 " 节</span></div>",
             )
             .join("") +
-          "</div></div></section>",
+          '</div></div><details><summary>核对正文</summary><div class="markdown">'+renderChapters(d.blocks)+'</div></details><label class="keep-original"><input type="checkbox" data-keep="'+i+'"> 保留原件（私有，'+Math.ceil(d.file.size/1024)+' KiB）</label></section>',
       )
       .join("") +
     '<div class="actions" style="position:sticky;bottom:-30px;background:var(--panel, #fff);padding:16px 0 4px;display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--line,rgba(128,128,128,.18))"><button class="btn soft" id="icancel">取消</button><button class="btn" id="isave">确认导入 ' +
@@ -238,6 +260,7 @@ function renderImportPreview(ds) {
     " 篇</button></div></div></div>";
   $("#icancel").onclick = () => (r.innerHTML = "");
   const batch = crypto.randomUUID();
+  const ids=ds.map(()=>crypto.randomUUID());
   $("#isave").onclick = async () => {
     const btn = $("#isave"),
       cancel = $("#icancel");
@@ -251,8 +274,9 @@ function renderImportPreview(ds) {
         if (!d.blocks.length) throw Error("空白文件：" + title);
         if (titles.has(title)) duplicates.add(title);
         titles.add(title);
+        d.keep=$('[data-keep="'+i+'"]').checked;
         return {
-          owner_id: user.id,
+          id:ids[i],owner_id: user.id,
           title,
           slug: "import-" + batch + "-" + i,
           summary: "",
@@ -277,19 +301,20 @@ function renderImportPreview(ds) {
       )
         return;
       btn.disabled = cancel.disabled = true;
-      const q = await db.from("kb_articles").insert(rows);
-      if (q.error) throw q.error;
+      btn.textContent="正在保存…";
+      const failed=await commitImport(rows,ds);
       r.innerHTML = "";
       Object.assign(S, { search: "", category: "all", status: "draft" });
       try {
         await loadData();
         go("library");
-        toast("已导入 " + rows.length + " 篇草稿");
+        if(failed.length)showModal("<h2>已保存 "+rows.length+" 篇草稿</h2><p>以下原件未确认保存，请在课程原件中核对，不要重新导入。</p><p>"+esc(failed.join("；"))+"</p>");
+        else toast("已导入 " + rows.length + " 篇草稿");
       } catch {
         toast("草稿已保存，请刷新列表，勿重复导入");
       }
     } catch (e) {
-      toast("导入未完成：" + e.message);
+      if(btn.disabled){showModal("<h2>请核对导入结果</h2><p>"+esc(e.message)+"</p><p>刷新课程列表后再决定是否重试。</p>")}else toast("导入未完成：" + e.message);
     } finally {
       btn.disabled = cancel.disabled = false;
     }

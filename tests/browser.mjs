@@ -1,3 +1,4 @@
+import {wordCases} from './features.mjs'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -32,7 +33,7 @@ for(const mobile of [false,true]){
  await p.fill('#password',id)
  await hit('#login-form button')
  await wait('#page')
- ok('login')
+ ok('login');await wordCases(p);ok('custom Word headings and equation')
  await nav('sections');await wait('text=测试目录')
  await nav('assets')
  const chooser=p.waitForEvent('filechooser')
@@ -45,11 +46,12 @@ for(const mobile of [false,true]){
  await nav('library');await action('new')
  await p.fill('#etitle','示例课程')
  await action('addc');await p.fill('[data-f=ct]','测试章节')
- await p.fill('[data-f=sc]','用于批注的唯一示例文字。\n\n![示例](diagrams/spring-drive.svg)\n\n'+'段落示例。\n\n'.repeat(60))
+ await p.fill('[data-f=sc]','用于批注的唯一示例文字。\n\n电压关系 U = I × R，P = I²R。\n\n<table><tr><th colspan="2">示例数据</th></tr><tr><td rowspan="2">测量</td><td>甲</td></tr><tr><td>乙</td></tr></table>\n\n![示例](diagrams/spring-drive.svg)\n\n'+'段落示例。\n\n'.repeat(60))
  await p.selectOption('#esec',{index:1})
  await p.selectOption('#ecat',{index:1})
  await hit('[data-status=draft]')
  await wait('[data-action=publish]')
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  ok('draft')
  const stale=await ctx.newPage();setup(stale)
  await stale.goto(origin)
@@ -67,11 +69,11 @@ for(const mobile of [false,true]){
  ok('conflict and publish')
  await action('bookmark');await p.waitForFunction(()=>S.bookmarks.length===1)
  ok('bookmark');await hit('#read-markdown img');await hit('[data-img=plus]');await hit('[data-img=close]')
- ok('image');await p.evaluate(()=>{
+ await p.waitForFunction(()=>!viewer);await p.waitForTimeout(150);ok('image');await p.evaluate(()=>{
  const n=[...document.querySelectorAll('#read-markdown p')].find(e=>e.textContent.includes('唯一示例')).firstChild
- const r=new Range();r.setStart(n,0);r.setEnd(n,6);getSelection().removeAllRanges();getSelection().addRange(r);showSelectionTools()
+ n.parentElement.scrollIntoView({block:"center"});const r=new Range();r.setStart(n,0);r.setEnd(n,6);getSelection().removeAllRanges();getSelection().addRange(r);n.parentElement.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}))
  })
- ok('selection');await hit('[data-select-note]');await p.fill('#annotation-note','示例批注');await hit('#annotation-save')
+ ok('selection');await p.waitForFunction(()=>!!pendingSelection);await wait('[data-select-note]');await p.waitForTimeout(450);await hit('[data-select-note]');await p.fill('#annotation-note','示例批注');await hit('#annotation-save')
  await wait('[data-annotation-id]')
  ok('bookmark viewer note')
  const downloads=[]
@@ -86,6 +88,12 @@ for(const mobile of [false,true]){
  }
  if(await one('#export-close').isVisible())await hit('#export-close')
  await action('share')
+ const pdf=p.waitForEvent('download',{timeout:60000})
+ await hit('[data-export=direct]')
+ const pdfBytes=fs.readFileSync(await (await pdf).path())
+ assert.equal(pdfBytes.subarray(0,5).toString(),'%PDF-')
+ assert.ok(pdfBytes.length>20000)
+ if(process.env.PDF_SAMPLE&&!mobile)fs.writeFileSync(process.env.PDF_SAMPLE,pdfBytes)
  const popup=p.waitForEvent('popup')
  await hit('[data-export=pdf]')
  const print=await popup
@@ -123,9 +131,30 @@ for(const mobile of [false,true]){
  await nav('library');await action('import')
  const zip=await p.evaluate(async()=>{const z=new JSZip();z.file('sample.md','# ZIP示例\\n\\n## 第一章 测试\\n\\n正文');return z.generateAsync({type:'base64'})})
  downloads.push({name:'sample.zip',mimeType:'application/zip',buffer:Buffer.from(zip,'base64')})
+ downloads.push({name:'empty.md',mimeType:'text/markdown',buffer:Buffer.alloc(0)})
  await p.setInputFiles('#ifiles',downloads)
- await hit('#iparse');await hit('#isave')
+ await hit('#iparse');await wait('#isave');assert.equal(await p.locator('[data-keep]').count(),3);await wait('.import-issues');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(await one('[data-keep]').isChecked(),false);await hit('[data-keep="1"]');await hit('#isave')
  await p.waitForFunction(()=>S.articles.length===4)
+ assert.ok((await sql("select body_md from kb_articles where source_label='sample.zip'"))[0].body_md.includes('/__kb/images/'))
+ const imported=(await sql("select * from kb_articles where source_label='roundtrip.docx'"))[0]
+ assert.ok(imported.body_md.includes('/__kb/images/'))
+ assert.ok(!imported.body_md.includes('data:image/png'))
+ await p.evaluate(id=>openArticle(id),imported.id)
+ await p.waitForFunction(()=>document.querySelector('#read-markdown img')?.naturalWidth>0)
+ await action('edit');await p.fill('#etitle','改名不改原件');await hit('[data-status=draft]')
+ await hit('#course-files')
+ const saved=p.waitForEvent('download')
+ await hit('#files-list .btn')
+ assert.deepEqual(fs.readFileSync(await (await saved).path()),downloads[1].buffer)
+ await hit('#files-list .danger-text')
+ await wait('text=没有保留原件')
+ await hit('#mc')
+ await action('versions');await p.waitForFunction(()=>S.versions.length===2)
+ const original=p.locator('[data-vrestore]').last();await original[mobile?'tap':'click']()
+ await p.waitForFunction(()=>document.querySelector('#read-markdown img')?.naturalWidth>0)
+ assert.ok(await p.evaluate(async()=> (await portableCourse(S.activeArticle)).body_md.includes('data:image/png')))
+ assert.equal((await sql("select count(*)::int n from kb_articles"))[0].n,4)
+ ok('import error recovery, private image, original byte equality and removal')
  await nav('annotations')
  await wait('text=示例批注')
  await hit(mobile?'#mobile-logout':'#logout')
@@ -134,7 +163,7 @@ for(const mobile of [false,true]){
  assert.deepEqual(errors,[])
  ok('import logout')
  }catch(e){
- console.log(e.message.slice(0,370),p.isClosed()?"closed":await p.evaluate(()=>[document.body.innerText.slice(-90),[...document.querySelectorAll('#page button')].slice(0,3).map(x=>x.outerHTML.slice(0,65))]))
+ console.log(e.message.slice(-480),p.isClosed()?"closed":await p.evaluate(()=>[document.body.innerText.slice(-90),[...document.querySelectorAll('#page button')].slice(0,3).map(x=>x.outerHTML.slice(0,65))]))
  process.exitCode=1
  }finally{await ctx.close();await db.close()}
 }

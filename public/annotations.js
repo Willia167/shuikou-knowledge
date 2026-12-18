@@ -42,6 +42,7 @@ function showSelectionTools() {
     hideSelectionTools();
     return;
   }
+  clearTimeout(selectionHideTimer);
   pendingSelection = a;
   let r = getSelection().getRangeAt(0).getBoundingClientRect();
   if (!r.width && !r.height) return;
@@ -76,10 +77,11 @@ document.addEventListener("keyup", (e) => {
     showSelectionTools();
 });
 document.addEventListener("selectionchange", () => {
+  clearTimeout(selectionHideTimer);
   let q = getSelection();
   if (!q || q.isCollapsed)
     selectionHideTimer = setTimeout(() => {
-      if (!$("#selection-tools")?.matches(":hover")) hideSelectionTools();
+      if (!captureSelection() && !$("#selection-tools")?.matches(":hover")) hideSelectionTools();
     }, 400);
 });
 $("#selection-tools").addEventListener("pointerdown", (e) =>
