@@ -45,11 +45,19 @@ for(const mobile of [false,true]){
   await hit('#fold');assert.equal(await p.getAttribute('#fold','aria-expanded'),'false')
   await hit('#fold')
  }
+ if(mobile){
+  await nav('more')
+  await wait('.more-grid')
+  assert.equal(await p.locator('.more-grid button').count(),5)
+  assert.equal(await p.locator('.overview').count(),0)
+  await nav('home')
+ }
  await p.keyboard.press('Control+k')
  assert.equal(await p.evaluate(()=>document.activeElement.closest('form').id),'find-course')
  await p.fill('#find-course input','变压器')
  await hit('#find-course button')
  assert.equal(await p.inputValue('#search'),'变压器')
+ if(!mobile)assert.equal(await p.locator('text="全部课程"').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length&&!n.closest('aside')).length),1)
  await nav('home');await hit('.overview .visit');assert.equal(await p.inputValue('#search'),'')
  await nav('home')
  ok('login');await wordCases(p);ok('custom Word headings and equation')

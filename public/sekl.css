@@ -157,3 +157,16 @@ background:linear-gradient(#ffffffa8,#ffffffde);
 -webkit-backdrop-filter:blur(24px) saturate(1.25);backdrop-filter:blur(24px) saturate(1.25)}
 }
 }
+
+@media(min-width:901px){
+  #page > .head:first-child > div:first-child > :is(h1,.eyebrow){display:none}
+  #page > .head:first-child p{margin:0;font-size:13px}
+  #page[data-page=library] > .head:first-child{justify-content:flex-end}
+  #page[data-page=versions] .vh-title h2{font-size:15px;font-weight:550}
+  #page[data-page=versions] :is(.vh-toggle button,.vh-filter input,.vh-list button){font-size:13px;padding:7px 12px}
+  #page[data-page=versions] :is(.vh-meta,#vh-total,.vh-actions button){font-size:12px}
+  #vlist .vh-card{padding:16px 16px 9px;border-radius:14px}
+  #vlist .vh-symbol{padding:8px}
+  #vlist .vh-symbol svg{width:18px;height:18px}
+  #vlist .vh-list{margin:14px 0;gap:7px}
+}

@@ -4,12 +4,12 @@ function label() {
       home: "学习总览", more: "更多",
       library: "全部课程",
       article: "课程阅读",
-      editor: "课程编辑",
+      editor: S.editing?.id ? "编辑课程" : "新建课程",
       sections: "课程目录",
       archives: "归档课程",
       versions: "历史版本",
       assets: "资料空间",
-      annotations: "我的标注",
+      annotations: S.annotationFilter ? "本课标注" : "我的标注",
     }[S.view] || "知识库"
   );
 }
@@ -239,6 +239,7 @@ function renderView() {
   let f =
     {
       home,
+      more,
       library,
       article,
       editor,
