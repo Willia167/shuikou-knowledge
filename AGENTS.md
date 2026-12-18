@@ -1,5 +1,7 @@
 # Codex 接管规则
 
+同步和回归状态见 HANDOVER.md、REGRESSION.md。先检查当前分支，main 可能触发生产发布。离线测试严禁带入真实用户、令牌或生产环境变量。区分触屏模拟与安卓真机、内存数据库与托管服务验收。
+
 1. 先读 README、ARCHITECTURE、ROADMAP、CHANGELOG。核对 git status、remote、当前分支和线上部署 ID。deployment.json 是 2026-12-18 快照，后续开发前先排除线上漂移。
 2. 保持中文界面、静态 JS 加 Supabase 架构及现有域名。小步改动，在分支提交。不要修改生产数据、执行历史 SQL、重置项目、自动发布真实课程或复制定时任务。
 3. public 是部署源。不得把原站 ZIP、用户 UUID、账号、密码、令牌、课程、版本快照、批注、图纸、上传件、签名链接和数据库导出放入 Git。仅使用合成测试数据。提交前检查 git diff --cached 和未跟踪文件。客户端只允许发布密钥，不得使用服务端密钥。
