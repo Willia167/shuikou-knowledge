@@ -1,5 +1,4 @@
 const dependencies = {
-  html2canvas:["https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js","sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H"],
   PDFLib:["https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js","sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"],
   mammoth: [
     "https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js",
@@ -35,18 +34,21 @@ function imagePath(dir, ref) {
   }
   return parts.join("/");
 }
-function wordMarkdown(html) {
+function wordMarkdown(html,layout) {
   const d = document.createElement("template");
   d.innerHTML = html;
+  applyWordLayout(d.content,layout);
   function convert(el) {
     if (el.nodeType === 3)
       return el.textContent.replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const tag = el.tagName;
+    if (el.localName==="math" || (tag==="P"&&el.hasAttribute("align"))) return DOMPurify.sanitize(el.outerHTML);
     if (tag === "IMG") return "![](" + el.getAttribute("src") + ")";
     if (tag === "BR") return "  \n";
     if (tag === "TABLE" || tag==="OL" || tag==="UL") return DOMPurify.sanitize(el.outerHTML);
     const body = [...el.childNodes].map(convert).join("");
     if (/^H[1-6]$/.test(tag)) return "#".repeat(+tag[1]) + " " + body;
+    if (["SUP","SUB","S","U","DEL"].includes(tag)) return "<"+el.localName+">"+body+"</"+el.localName+">";
     if (tag === "LI")
       return (
         (el.parentElement.tagName === "OL" ? "1. " : "- ") + body.trim() + "\n"
@@ -134,7 +136,7 @@ function openCourseImport() {
           let x = await mammoth.convertToHtml(
             { arrayBuffer: word.buffer },
             {
-              styleMap:word.styles,
+              styleMap:[...word.styles,"u => u","strike => s"],
               convertImage: mammoth.images.inline(async (im) => ({
                 src:
                   "data:" +
@@ -144,7 +146,7 @@ function openCourseImport() {
               })),
             },
           );
-          raw = wordMarkdown(x.value);
+          raw = wordMarkdown(x.value,word.layout);
           if(x.messages.length)issues.push(f.name+"："+x.messages.map(m=>m.message).slice(0,3).join("；"));
         } else if (ext === "zip") {
           await requireParser("JSZip");

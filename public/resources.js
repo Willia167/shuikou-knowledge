@@ -78,7 +78,11 @@ function privateMarkup(html){
 }
 async function portableCourse(a){
  let json=JSON.stringify(a)
- for(const ref of new Set(json.match(privateRef)||[]))json=json.replaceAll(ref,await privateData(ref))
+ const refs=[...new Set(json.match(privateRef)||[])]
+ for(let i=0;i<refs.length;i+=4){
+  const group=refs.slice(i,i+4),values=await Promise.all(group.map(privateData))
+  group.forEach((ref,j)=>{json=json.replaceAll(ref,values[j])})
+ }
  return JSON.parse(json)
 }
 async function externalizeImages(row,previous){

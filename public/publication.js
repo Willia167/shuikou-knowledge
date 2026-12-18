@@ -6,21 +6,6 @@ async function checkedZip(file){
   throw Error('压缩包解压后超过 120 MiB 或文件数超过 2000')
  return zip
 }
-// Flatten common Office Math expressions to editable Unicode before Mammoth skips them.
-function officeFormula(n){
- if(!n)return ''
- const part=k=>officeFormula([...n.children].find(x=>x.localName===k))
- switch(n.localName){
- case 't':return n.textContent
- case 'f':return '('+part('num')+')/('+part('den')+')'
- case 'sSup':return part('e')+'^('+part('sup')+')'
- case 'sSub':return part('e')+'_('+part('sub')+')'
- case 'sSubSup':return part('e')+'_('+part('sub')+')^('+part('sup')+')'
- case 'rad':return (part('deg')?'root['+part('deg')+']':'√')+'('+part('e')+')'
- case 'd':return '('+part('e')+')'
- default:return [...n.children].map(officeFormula).join('')
- }
-}
 async function prepareWord(file){
  const z=await checkedZip(file),xml=new DOMParser()
  const w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -44,15 +29,9 @@ async function prepareWord(file){
    }
   }
  }
- const equations=[...doc.getElementsByTagNameNS('*','oMath')]
- for(const eq of equations){
-  const r=doc.createElementNS(w,'w:r'),t=doc.createElementNS(w,'w:t')
-  t.textContent=officeFormula(eq)||eq.textContent
-  r.append(t);eq.replaceWith(r)
- }
- for(const p of [...doc.getElementsByTagNameNS('*','oMathPara')])p.replaceWith(...p.childNodes)
- if(equations.length)z.file('word/document.xml',new XMLSerializer().serializeToString(doc))
- return {buffer:equations.length?await z.generateAsync({type:'arraybuffer'}):await file.arrayBuffer(),styles}
+ const layout=wordLayout(doc,w)
+ if(layout.markers.size)z.file('word/document.xml',new XMLSerializer().serializeToString(doc))
+ return {buffer:layout.markers.size?await z.generateAsync({type:'arraybuffer'}):await file.arrayBuffer(),styles,layout}
 }
 function tableGrid(table){
  const grid=[]
@@ -79,7 +58,7 @@ function pageSlices(root,height){
   if(rect.height&&rect.height+extra<height)
    protectedRanges.push([Math.floor(rect.top-top)-1,Math.ceil(rect.bottom-top)+extra])
  }
- for(const el of root.querySelectorAll('img,tr,h1,h2,h3,h4,h5,h6')){
+ for(const el of root.querySelectorAll('math,img,tr,h1,h2,h3,h4,h5,h6')){
   const heading=/^H\d$/.test(el.tagName)
   protect(el.getBoundingClientRect(),heading?52:0)
  }
@@ -101,31 +80,4 @@ function pageSlices(root,height){
   pages.push([y,end-y]);y=end
  }
  return pages
-}
-async function directPDF(a,status){
- await Promise.all([requireParser('PDFLib'),requireParser('html2canvas')])
- const doc=await PDFLib.PDFDocument.create(),root=courseExportHTML(a)
- doc.setTitle(a.title)
- root.className='pdf-course'
- for(const img of root.querySelectorAll('img')){
-  const png=await imageAsPNG(img.getAttribute('src'))
-  img.src=await blobDataURL(png.blob)
- }
- document.body.append(root)
- try{
-  await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode()))
-  await document.fonts.ready
-  const slices=pageSlices(root,1000)
-  for(const [i,[y,h]] of slices.entries()){
-   status.textContent='生成 PDF · '+(i+1)+' / '+slices.length
-   const canvas=await html2canvas(root,{width:720,height:h,y,scale:1.8,backgroundColor:'#fff',logging:false,
-    ignoreElements:e=>e.id==='root'||e.id==='modal-root'||e.id==='login'})
-   const bytes=await (await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96))).arrayBuffer()
-   const page=doc.addPage([595.28,841.89]),img=await doc.embedJpg(bytes)
-   page.drawImage(img,{x:36,y:805-h*523/720,width:523,height:h*523/720})
-   page.drawText((i+1)+' / '+slices.length,{x:270,y:18,size:9})
-   canvas.width=canvas.height=0
-  }
-  downloadBlob(new Blob([await doc.save()],{type:'application/pdf'}),exportName(a.title)+'.pdf')
- }finally{root.remove()}
 }

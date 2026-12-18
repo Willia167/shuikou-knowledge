@@ -23,7 +23,7 @@ ChatGPT「水电检修每日课程发布」已查到启用，每日 08:00 Asia/T
 
 resources.js 负责原件路径、图片读写、批量提交与异常回读。私有桶 kb-course-originals 使用 用户 UUID/课程 UUID/编码文件名.扩展名。RLS 同时检查对象所有者、路径、课程归属及后缀，仅允许 SELECT、INSERT、DELETE。旧桶新增图片通过 用户 UUID/courses/随机 UUID.扩展名 存储，正文仅持久化 /__kb/images/ 文件引用。阅读和导出用已认证的 Storage 下载替换临时地址，未保存签名链接。
 
-publication.js 负责 ZIP 限制、Word 样式和公式、单元格网格、独立 PDF。html2canvas 与 pdf-lib 仅在导出时加载，依赖版本和 SRI 固定。refine.css 处理导入确认、阅读空间及 PDF 排版。
+publication.js 负责 ZIP、Word 样式、表格网格和分页。word-math.js 在 Mammoth 转换前替换公式和布局标记，转换后还原为受限 MathML，保留线性标签。pdf-text.js 根据浏览器行框定位文字并生成带 ToUnicode 的 Type 3 字体，单个字形按本机字体采样，重复图片在同一次导出中复用。仅复杂公式单独绘制图像并附带搜索文本。pdf-lib 按需加载，SRI 固定。refine.css 处理导入确认、阅读空间及 PDF 排版。
 
 ### 恢复与备份
 

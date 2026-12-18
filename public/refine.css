@@ -38,3 +38,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
 .pdf-course .core{padding:12px;background:#eef5f3;color:#193933}
 
 @media(min-width:901px){#page[data-page=article] :is(.article-head,.article-body){width:96%;max-width:1540px}.article-body{box-shadow:0 2px 12px #193c3109;border-radius:16px}.reader-tools{padding-block:4px}.reader-tools .btn{padding:7px 11px}.import-preview .panel{padding:18px!important}}
+
+.markdown math,.pdf-course math{font-size:1.1em;max-width:100%;overflow-x:auto;vertical-align:middle}
+.markdown math[display=block],.pdf-course math[display=block]{display:block;margin:1em auto;text-align:center}
+.pdf-course td,.pdf-course th{overflow-wrap:anywhere}

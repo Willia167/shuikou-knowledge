@@ -31,7 +31,7 @@ function openExport(id){
  modal.innerHTML='<div class="modalback"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="export-title"><h2 id="export-title">分享 / 导出课程</h2><p class="small muted">'+esc(a.title)+'</p><div class="export-options">'+
  '<button class="export-choice" data-export="docx"><span><b>Word 文档 · DOCX</b><small>可编辑，保留标题、表格、图片</small></span><span>下载</span></button>'+
  '<button class="export-choice" data-export="md"><span><b>Markdown · MD</b><small>保留章节与原始内容</small></span><span>下载</span></button>'+
- '<button class="export-choice" data-export="direct"><span><b>下载 PDF</b><small>保留中文和插图，按 A4 分页</small></span><span>下载</span></button><button class="export-choice" data-export="pdf"><span><b>浏览器打印</b><small>打开打印预览，选择保存为 PDF</small></span><span>预览</span></button></div><p class="small muted">导出仅生成本地文件，不公开课程链接。</p><div class="actions"><button class="btn soft" id="export-close">关闭</button></div><p id="export-status" role="status" class="small"></p></div></div>';
+ '<button class="export-choice" data-export="direct"><span><b>下载 PDF</b><small>可选取、复制和搜索文字 · A4 分页</small></span><span>下载</span></button><button class="export-choice" data-export="pdf"><span><b>浏览器打印</b><small>打开打印预览，选择保存为 PDF</small></span><span>预览</span></button></div><p class="small muted">导出仅生成本地文件，不公开课程链接。</p><div class="actions"><button class="btn soft" id="export-close">关闭</button></div><p id="export-status" role="status" class="small"></p></div></div>';
  const close=()=>{modal.innerHTML=''};
  $('#export-close').onclick=close;
  $$('[data-export]').forEach(b=>b.onclick=async()=>{
@@ -110,6 +110,7 @@ async function buildDocx(a){
  function inline(n,st={}){
   if(n.nodeType===3)return docRun(n.textContent,st);if(n.nodeType!==1)return '';
   const tag=n.tagName;
+  if(n.localName==='math')return docRun(n.getAttribute('aria-label')||n.textContent,st);
   if(tag==='BR')return '<w:r><w:br/></w:r>';
   if(tag==='IMG'){const v=images.get(n.getAttribute('src'));return v?imageDrawing(v.id,v.width,v.height,n.alt||v.name,++drawingId):docRun('[图片未能嵌入：'+(n.alt||'图片')+' '+(n.getAttribute('src')?.startsWith('data:')?'':n.getAttribute('src')||'')+']',st)}
   const next={...st,bold:st.bold||['STRONG','B','TH'].includes(tag),italic:st.italic||['EM','I'].includes(tag),code:st.code||tag==='CODE',sub:st.sub||tag==='SUB',sup:st.sup||tag==='SUP'};

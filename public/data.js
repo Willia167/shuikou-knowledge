@@ -40,7 +40,7 @@ const $ = (s) => document.querySelector(s),
 const md = (s) =>
   window.marked && window.DOMPurify
     ? privateMarkup(DOMPurify.sanitize(marked.parse(s || ""), {
-        USE_PROFILES: { html: true },
+        USE_PROFILES: { html: true, mathMl: true },
         ALLOW_DATA_ATTR: false,
         FORBID_TAGS: [
           "style",
@@ -53,7 +53,7 @@ const md = (s) =>
           "audio",
           "iframe",
           "object",
-          "embed",
+          "embed", "annotation-xml", "maction", "mglyph",
         ],
         FORBID_ATTR: ["style", "id", "name", "class", "srcset"],
       }))

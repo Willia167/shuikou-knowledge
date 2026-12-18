@@ -34,13 +34,19 @@ export async function wordCases(page){
   const styles=await zip.file('word/styles.xml').async('string')
   zip.file('word/styles.xml',styles.replace('</w:styles>','<w:style w:type="paragraph" w:styleId="Special"><w:name w:val="课程自定义章节"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr></w:style></w:styles>'))
   const doc=await zip.file('word/document.xml').async('string')
-  zip.file('word/document.xml',doc.replaceAll('w:val="Heading2"','w:val="Special"').replace('</w:body>','<w:p><m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>U</m:t></m:r></m:num><m:den><m:r><m:t>R</m:t></m:r></m:den></m:f></m:oMath></w:p></w:body>'))
+  zip.file('word/document.xml',doc.replaceAll('w:val="Heading2"','w:val="Special"').replace('</w:body>','<w:p><m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>U</m:t></m:r></m:num><m:den><m:r><m:t>R</m:t></m:r></m:den></m:f><m:r><m:t>+</m:t></m:r><m:rad><m:e><m:sSup><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup></m:e></m:rad><m:r><m:t>+</m:t></m:r><m:nary><m:naryPr><m:chr m:val="∑"/></m:naryPr><m:sub><m:r><m:t>i=1</m:t></m:r></m:sub><m:sup><m:r><m:t>n</m:t></m:r></m:sup><m:e><m:sSub><m:e><m:r><m:t>a</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub></m:sSub></m:e></m:nary><m:r><m:t>+</m:t></m:r><m:d><m:dPr><m:begChr m:val="["/><m:endChr m:val="]"/></m:dPr><m:e><m:m><m:mr><m:e><m:r><m:t>1</m:t></m:r></m:e><m:e><m:r><m:t>0</m:t></m:r></m:e></m:mr><m:mr><m:e><m:r><m:t>0</m:t></m:r></m:e><m:e><m:r><m:t>1</m:t></m:r></m:e></m:mr></m:m></m:e></m:d></m:oMath></w:p><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>居中示例</w:t></w:r></w:p></w:body>'))
   const word=await prepareWord(await zip.generateAsync({type:'blob'}))
   const out=await mammoth.convertToHtml({arrayBuffer:word.buffer},{styleMap:word.styles})
-  const md=wordMarkdown(out.value)
-  return {md,count:importBlocks(md,'','示例').length}
+  const raw=wordMarkdown(out.value,word.layout)
+  window.testFormula=raw.match(/<math[\s\S]*?<\/math>/)?.[0];return {md:raw,html:md(raw),count:importBlocks(raw,'','示例').length}
  })
  assert.equal(result.count,2,result.md)
  assert.match(result.md,/\(U\)\/\(R\)/)
  assert.match(result.md,/普通中文/)
+ assert.match(result.html,/<mfrac>/)
+ assert.match(result.html,/<msqrt>/)
+ assert.match(result.html,/<msup>/)
+ assert.match(result.html,/<munderover>/)
+ assert.match(result.html,/<mtable>/)
+ assert.match(result.html,/align="center"/)
 }

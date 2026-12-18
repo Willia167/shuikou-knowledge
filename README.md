@@ -6,6 +6,8 @@
 
 面向水电检修学习的个人知识库。正式入口 https://shuikou-knowledge.vercel.app/ 。先读 AGENTS.md、ARCHITECTURE.md，再按 ROADMAP.md 验收。2026-12-18 基线来自正式域名的 Vercel 文件清单，未取得此前开发机器上的 Git 历史、测试或制图脚本。
 
+PDF 性能样本使用合成数据。按 REGRESSION.md 准备依赖并执行 tests/cache.ps1 后运行 node tests/benchmark.mjs，记录首次和后三次耗时。
+
 ## 本地环境
 
 已验证 Node 22.23.1。应用构建仅用 Node 内置模块，运行时需要联网访问 CDN 与 Supabase。仓库根目录运行以下 PowerShell 命令。
