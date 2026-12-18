@@ -1,0 +1,142 @@
+{
+  "slug": "acme-4800",
+  "id": "dpl_6AARETKFj1Cm1K1EGZ5DGgtYYmzU",
+  "files": [
+    {
+      "path": "src/annotations.js",
+      "uid": "6cad51e57075dc7c11a7845f81ed7e61f9e7fec2"
+    },
+    {
+      "path": "src/app.js",
+      "uid": "0cb0a61d4209b51a2b28f267699dd1c02a29ca95"
+    },
+    {
+      "path": "src/content.js",
+      "uid": "be8acde9f24832aa18156fccf2434282eb4f0699"
+    },
+    {
+      "path": "src/course-features.js",
+      "uid": "1e38aa05e6b1a3049c88f42c61c1d595e52e0c7f"
+    },
+    {
+      "path": "src/data.js",
+      "uid": "b588621cb5bf95b0fc12b68a3be41155385375af"
+    },
+    {
+      "path": "src/diagrams/anti-pump.svg",
+      "uid": "d204ad22ee00b1403444e626ce2291415d71ae36"
+    },
+    {
+      "path": "src/diagrams/aux-contact.svg",
+      "uid": "ea55d46d2e3939cb542e1ada6c4044469735d562"
+    },
+    {
+      "path": "src/diagrams/aux-level.svg",
+      "uid": "efbe3307c40040df79bfd0e9e519919c0a559a18"
+    },
+    {
+      "path": "src/diagrams/branch.svg",
+      "uid": "b0a02e6216e028e0474a282292ca493fc9075482"
+    },
+    {
+      "path": "src/diagrams/contact-pressure.svg",
+      "uid": "ec7d597e3e2c9f0fbe1d011ab9802fae9239f2ca"
+    },
+    {
+      "path": "src/diagrams/control.svg",
+      "uid": "6d64f8f39478f86f0edf15973ac5239197a2523d"
+    },
+    {
+      "path": "src/diagrams/current-zero.svg",
+      "uid": "8c7c1906145d96547d706cb9cdd1837359a26121"
+    },
+    {
+      "path": "src/diagrams/disconnect-types.svg",
+      "uid": "2d0276d0ee94e987a19a2630bc901b6f12d18915"
+    },
+    {
+      "path": "src/diagrams/disconnector.svg",
+      "uid": "25f9644a6f8389192ea87b5eb4576c872477df42"
+    },
+    {
+      "path": "src/diagrams/earthing.svg",
+      "uid": "0f9f59f2dc901e5f7eaec845ff14d88e8346b475"
+    },
+    {
+      "path": "src/diagrams/interlock.svg",
+      "uid": "a1538b120190ec3ced3df915821d52b4853527da"
+    },
+    {
+      "path": "src/diagrams/interrupter.svg",
+      "uid": "a43519ea8be1869c1d32eacc9200a0aae070e4ee"
+    },
+    {
+      "path": "src/diagrams/kelvin.svg",
+      "uid": "62a20b01d98f61eb1fa8f2a08ebef404384dc80b"
+    },
+    {
+      "path": "src/diagrams/lost-motion.svg",
+      "uid": "1b8a72c120588f1bdba31bdde99c6f7391859a1d"
+    },
+    {
+      "path": "src/diagrams/making-withstand.svg",
+      "uid": "236d92152e8b671c70d7d98356b314a6060638a8"
+    },
+    {
+      "path": "src/diagrams/power-path.svg",
+      "uid": "521aac800f269bbd0f96e391df94349c25aedda1"
+    },
+    {
+      "path": "src/diagrams/spring-cycle.svg",
+      "uid": "de65b79bf5ac13816b90d03065b51b3bb7bcf40b"
+    },
+    {
+      "path": "src/diagrams/spring-drive.svg",
+      "uid": "6c22dd2320f82aff41401b0a897007912338033c"
+    },
+    {
+      "path": "src/diagrams/three-half.svg",
+      "uid": "06cb994ab61596e694f6388f01fd02430bf87f81"
+    },
+    {
+      "path": "src/diagrams/three-phase.svg",
+      "uid": "41731f27df98c2f779a8fd5fb7fc603133293358"
+    },
+    {
+      "path": "src/diagrams/transformer.svg",
+      "uid": "5ce12e73ad0286bd89e63500b2f3b808b4c79675"
+    },
+    {
+      "path": "src/diagrams/travel.svg",
+      "uid": "c71b2a9a9f2b199f30495f6900677cc525ecc7d2"
+    },
+    {
+      "path": "src/exports.js",
+      "uid": "736c9c44a93883252a7a0594ab484c9ab6dfe62f"
+    },
+    {
+      "path": "src/imports.js",
+      "uid": "9fd68cd7cb8ac721ad1d0e85a5c0883e026442ef"
+    },
+    {
+      "path": "src/index.html",
+      "uid": "ee794c7104a145ea588f22dd468e40e1419c4d3f"
+    },
+    {
+      "path": "src/mobile.css",
+      "uid": "ef2255bf615b10cd8cf37d4a3c3a677f41d4d736"
+    },
+    {
+      "path": "src/reading.js",
+      "uid": "c0e2337e2798f60ac7e53e962b2ac4e196401e7a"
+    },
+    {
+      "path": "src/study.css",
+      "uid": "2d1bc9eab29375efce5c0bdc1136af1372ea3bc1"
+    },
+    {
+      "path": "src/style.css",
+      "uid": "5c2a4ac4cb09d47b58871afe8009e29b0ece16c0"
+    }
+  ]
+}

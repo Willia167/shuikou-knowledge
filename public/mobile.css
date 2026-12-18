@@ -1,0 +1,21 @@
+/* Compact mobile navigation: the page heading is the sole title. */
+@media (max-width:900px) {
+  .topbar { display:none; }
+  #page.content { padding-top:18px; }
+  #page > .head:first-child { margin-bottom:16px; gap:10px; }
+  #page > .head:first-child .eyebrow,
+  #page > .head:first-child p { display:none; }
+  #page > .head:first-child h1 { margin:0; font-size:27px; line-height:1.25; }
+  #page > .home-hero:first-child { padding:0; border:0; background:none; border-radius:0; }
+  #page > .home-hero:first-child h1 { color:var(--ink); }
+  #page[data-page=home] .stats { margin-top:12px; }
+  #page[data-page=article] { padding-top:12px; }
+}
+@media (max-width:560px) {
+  #page > .head:first-child { flex-direction:row; align-items:center; flex-wrap:wrap; }
+  #page > .head:first-child .head-actions { width:auto; justify-content:flex-start; gap:6px; }
+  #page > .head:first-child .head-actions .btn { padding:8px 10px; font-size:12px; }
+  #page > .head:first-child h1 { font-size:25px; }
+  .mobile { overflow-x:auto; }
+  .mobile button { flex:1 0 42px; min-width:42px; }
+}

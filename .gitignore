@@ -1,0 +1,16 @@
+node_modules/
+.env*
+dist/
+.vercel/
+*.zip
+*.dump
+*.bak
+*.pem
+*.key
+*.pdf
+*.dwg
+*.dxf
+*.tar*
+*.log
+local/
+*.sql.local

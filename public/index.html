@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>水口工程知识库</title>
+    <meta name="referrer" content="no-referrer" />
+    <link rel="stylesheet" href="style.css?v=20261218-study" />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"
+      integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"
+      integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/dompurify@3.3.3/dist/purify.min.js"
+      integrity="sha384-pcBjnGbkyKeOXaoFkmJiuR9E08/6gkmus6/Strimnxtl3uk0Hx23v345pWyC/MMr"
+      crossorigin="anonymous"
+    ></script>
+    <script defer src="data.js?v=20261218-study"></script>
+    <script defer src="content.js?v=20261218-study"></script>
+    <script defer src="annotations.js?v=20261218-study"></script>
+    <script defer src="imports.js?v=20261218-study"></script>
+    <script defer src="reading.js?v=20261218-study"></script>
+    <script defer src="course-features.js?v=20261218-study"></script>
+    <script defer src="exports.js?v=20261218-study"></script>
+    <link rel="stylesheet" href="study.css?v=20261218-study" />
+    <script defer src="app.js?v=20261218-study"></script>
+      <link rel="stylesheet" href="mobile.css?v=20261218-study" />
+  </head>
+  <body>
+    <div id="login">
+      <div class="brand" style="padding: 0 0 20px">
+        <div class="brandmark">水</div>
+        <div>
+          <b>SHUIKOU ENGINEERING</b><small>PRIVATE KNOWLEDGE LIBRARY</small>
+        </div>
+      </div>
+      <h1>水口工程知识库</h1>
+      <p>登录个人专业学习空间，课程与图纸仅对授权账号开放。</p>
+      <form id="login-form">
+        <div class="field">
+          <label for="email">邮箱</label
+          ><input id="email" type="email" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="password">密码</label
+          ><input
+            id="password"
+            type="password"
+            required
+            autocomplete="current-password"
+          />
+        </div>
+        <button class="btn" style="width: 100%">登录</button>
+      </form>
+      <div id="login-msg" class="small muted"></div>
+    </div>
+    <div id="root" style="display: none"></div>
+    <div
+      id="selection-tools"
+      class="selection-tools"
+      role="toolbar"
+      aria-label="文字标注"
+    >
+      <button
+        type="button"
+        data-select-color="yellow"
+        style="background: #ffe58a"
+        title="黄色高亮"
+      ></button
+      ><button
+        type="button"
+        data-select-color="blue"
+        style="background: #9ed0ff"
+        title="蓝色高亮"
+      ></button
+      ><button
+        type="button"
+        data-select-color="green"
+        style="background: #a9e2b2"
+        title="绿色高亮"
+      ></button
+      ><button
+        type="button"
+        data-select-color="pink"
+        style="background: #ffb9d0"
+        title="粉色高亮"
+      ></button
+      ><span class="tool-divider"></span
+      ><button type="button" class="tool-note" data-select-note>批注</button>
+    </div>
+    <div id="modal-root"></div>
+    <div id="toast-root" role="status"></div>
+  </body>
+</html>

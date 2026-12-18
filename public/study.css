@@ -1,0 +1,34 @@
+/* Workspace tabs and reading commands. No viewport overlays cover the article. */
+.learning-dock{position:sticky;top:58px;z-index:12;background:rgba(248,250,249,.96);backdrop-filter:blur(16px);border-bottom:1px solid #dfe5e1;min-width:0}
+.learning-dock[hidden]{display:none}
+.course-tabline{display:flex;align-items:center;gap:7px;padding:7px 14px 5px;min-width:0}
+.course-tabs{position:relative;display:flex;gap:5px;overflow-x:auto;min-width:0;flex:1;scrollbar-width:thin;scrollbar-color:#c7d5ce transparent}
+.course-tab{display:flex;align-items:center;max-width:250px;min-width:105px;flex:0 0 auto;border:1px solid #e1e6e3;background:#e9eeeb;border-radius:10px;padding:0 5px 0 0;transition:background .12s}
+.course-tab.selected{background:#fff;box-shadow:inset 0 -2px #378b76;border-color:#cbded6}
+.tab-select{background:transparent;color:#53645b;font-size:12px;font-weight:600;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 10px;max-width:218px;min-width:0;flex:1}
+.selected .tab-select{color:#23594c}
+.tab-close,.tabs-add,.tool-back{display:grid;place-items:center;background:transparent;color:#68786f;flex:none;padding:5px;border-radius:8px}
+.tab-close svg{width:15px;height:15px}.tabs-add svg,.tool-back svg{width:20px;height:20px}
+.tab-close:hover,.tabs-add:hover,.tool-back:hover{background:#dae8e2;color:#205b4c}
+.reader-tools{display:flex;align-items:center;gap:8px;padding:6px 16px 8px;min-width:0}
+.reader-tool-scroll{display:flex;gap:7px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:2px 1px}
+.reader-tools .btn{font-size:13px;padding:8px 12px;flex:none;box-shadow:none}
+.reading-meta{display:flex;gap:14px;align-items:center;margin:10px 0 2px}
+.rating-stars{display:inline-flex;align-items:center;gap:1px;flex:none}
+.rating-star{padding:2px;background:none;color:#b9c3bf;line-height:0;box-shadow:none!important;border-radius:4px}
+.rating-star svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.6;fill:transparent;transition:fill .12s,color .12s}
+.rating-star.filled,.rating-stars.previewing .rating-star.preview{color:#c48a18}.rating-star.filled svg,.rating-stars.previewing .rating-star.preview svg{fill:#efb940}
+.rating-stars.previewing .rating-star:not(.preview){color:#b9c3bf}.rating-stars.previewing .rating-star:not(.preview) svg{fill:transparent}
+.rating-star:focus-visible,.card-title:focus-visible,.tab-select:focus-visible,.tab-close:focus-visible,.card-icon:focus-visible{outline:2px solid #338a77;outline-offset:2px}
+.article-card{display:flex;flex-direction:column;padding:19px 21px 15px;gap:0}
+.article-card h3{margin:9px 0 6px}.card-title{font:inherit;color:inherit;padding:0;background:none;text-align:left;white-space:normal;line-height:inherit;display:block}
+.card-title:hover{color:#246e60}.article-card p{margin:0 0 9px}
+.card-duration{color:#76817b;font-size:12px}.card-meta{font-size:12px;color:#77847f;margin:auto 0 11px;overflow-wrap:anywhere}
+.cardbottom.card-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:0;padding-top:10px;border-top:1px solid #e9eeeb;flex-wrap:wrap}
+.card-commands{display:flex;align-items:center;gap:5px}.card-icon{display:flex;align-items:center;gap:5px;background:transparent;color:#5f7269;padding:6px;border-radius:8px;font-size:12px}
+.card-icon svg{width:17px;height:17px}.card-icon:hover{background:#eaf1ed;color:#246e60}.card-icon.danger-text:hover{background:#f9e7e4;color:#b64d48}
+.trash-head{margin-top:26px}
+.export-options{display:grid;gap:8px;margin:12px 0}.export-choice{display:flex;align-items:center;justify-content:space-between;text-align:left;border:1px solid #dce5df;border-radius:12px;background:#f7faf8;color:#253b32;padding:13px 14px}
+.export-choice:hover{background:#e6f1eb}.export-choice small{color:#728079;display:block;margin-top:3px;font-size:12px}.export-choice:disabled{opacity:.6}
+@media(max-width:900px){.learning-dock{top:0}.course-tabline{padding:5px 8px 4px}.course-tab{max-width:190px}.tab-select{max-width:159px;padding:9px}.reader-tools{padding:4px 8px 6px;gap:5px}.reader-tools .btn{padding:8px 10px;font-size:12px}.reader-tool-scroll{gap:5px}.rating-star svg{width:21px;height:21px}.rating-star{padding:4px}.article-card{padding:15px 16px}.card-tools{min-height:44px}.card-icon{padding:8px 6px}.card-commands{gap:3px}}
+@media(max-width:360px){.card-icon span{display:none}.card-commands{gap:1px}}

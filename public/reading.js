@@ -1,0 +1,158 @@
+// Navigation state contains only route metadata, no course content.
+const navPaths={
+ home:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
+ library:'<rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/>',
+ sections:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+ archives:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/>',
+ versions:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+ annotations:'<path d="M4 20h16M5 15l-1 4 4-1L20 6l-3-3z"/>',
+ assets:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 3-5 5 7"/>',
+ logout:'<path d="M10 4H4v16h6M10 12h11m-4-4 4 4-4 4"/>'
+};
+function navIcon(v){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+(navPaths[v]||'')+'</svg>'}
+let route=null, reverting=false;
+function getRoute(){
+ return {kb:true,view:S.view,id:S.view==='editor'?S.editing?.id:S.view==='article'?S.activeArticle?.id:S.view==='versions'?S.versionArticle:S.view==='annotations'?S.annotationFilter:null,
+ search:S.search,category:S.category,status:S.status,scroll:window.scrollY};
+}
+function rememberRoute(){
+ if(!route||route.image)return;
+ route={...route,scroll:window.scrollY};
+ if(route.view==='article') saveCourseScroll(route.id,route.scroll);
+ if(route.view==='library')Object.assign(route,{search:S.search,category:S.category,status:S.status});
+ history.replaceState(route,'');
+}
+function commitRoute(replace=false){
+ const next=getRoute();
+ const same=route&&route.view===next.view&&route.id===next.id&&!route.image;
+ replace=replace||same;
+ route={...next,scroll:0,index:route?(replace?route.index:route.index+1):0};
+ history[replace?'replaceState':'pushState'](route,'');
+}
+function initRoutes(){
+ history.scrollRestoration='manual';
+ route={...getRoute(),index:0};
+ history.replaceState(route,'');
+}
+function returnPage(){
+ if(route?.index>0)history.back();
+ else go(S.view==='editor'&&S.editing?'article':'library');
+}
+window.addEventListener('popstate',async e=>{
+ if(!route||!e.state?.kb)return;
+ const target=e.state,previous=route;
+ if(reverting){reverting=false;return}
+ if(saving||(dirty&&!confirm('还有未保存的修改，确定离开？'))){
+  const delta=previous.index-target.index;
+  if(delta){reverting=true;history.go(delta)}
+  return;
+ }
+ dirty=false;
+ route=target;
+ if(viewer){dismissViewer();if(target.view===S.view&&target.id===S.activeArticle?.id&&!target.image){window.scrollTo(0,target.scroll||0);return}}
+ Object.assign(S,{search:target.search||'',category:target.category||'all',status:target.status||'published'});
+ const opts={restore:true,scroll:target.scroll};
+ if(target.view==='article'&&target.id){
+  if(S.view==='article'&&S.activeArticle?.id===target.id){window.scrollTo(0,target.scroll||0)}
+  else await openArticle(target.id,null,opts);
+  if(target.image!=null&&S.activeArticle?.id===target.id)showViewer(target.image,false);
+ }else if(target.view==='editor'){
+  if(target.id){await openArticle(target.id,null,opts);if(route!==target)return;S.editing=S.activeArticle;editorBlocks=blocks(S.editing)}
+  else{S.editing=null;editorBlocks=[]}
+  await go('editor',null,opts);
+ }else{
+  if(target.view==='versions')S.versionArticle=target.id;
+  await go(target.view,target.id,opts);
+  if(target.view==='versions'&&target.id&&$('#varticle')){$('#varticle').value=target.id;loadVersions(target.id)}
+ }
+});
+function prepareReading(){
+ const root=$('#read-markdown');if(!root)return;
+ // Hide exact duplicate summaries while retaining DOM text for saved annotation offsets.
+ const norm=t=>String(t||'').replace(/\s+/g,'').trim();
+ const summary=norm(S.activeArticle?.core_summary);
+ if(summary){
+  const heading=[...root.children].find(el=>/^H[1-6]$/.test(el.tagName)&&/^(?:本课)?核心概括$/.test(cleanNum(el.textContent.trim())));
+  if(heading){
+   let n=heading.nextElementSibling,items=[];
+   while(n&&!/^H[1-6]$/.test(n.tagName)){items.push(n);n=n.nextElementSibling}
+   if(norm(items.map(n=>n.textContent).join(''))===summary){heading.hidden=true;items.forEach(n=>n.hidden=true)}
+  }
+ }
+ [...root.querySelectorAll('img')].forEach((img,i)=>{
+  img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label',img.alt||'查看图片 '+(i+1));
+  img.onclick=e=>{e.preventDefault();e.stopPropagation();showViewer(i)};
+  img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showViewer(i)}};
+ });
+}
+let viewer=null;
+function dismissViewer(){
+ if(!viewer)return;
+ const v=viewer;viewer=null;
+ v.box.remove();$('#root').inert=false;
+ document.body.style.overflow=v.overflow;
+ v.focus?.focus({preventScroll:true});
+}
+function showViewer(index,push=true){
+ const imgs=[...$$('#read-markdown img')];if(!imgs[index])return;
+ if(viewer)dismissViewer();
+ if(push){rememberRoute();route={...route,index:route.index+1,image:index};history.pushState(route,'')}
+ hideSelectionTools();getSelection()?.removeAllRanges();
+ const box=document.createElement('div');box.className='viewer';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','课程图片');
+ box.innerHTML='<header><span class="viewer-count"></span><button data-img="close" aria-label="关闭图片">×</button></header><div class="viewer-stage"><img draggable="false" alt=""></div><footer><button data-img="prev" aria-label="上一张">‹</button><button data-img="minus" aria-label="缩小">−</button><button data-img="reset" aria-label="适应屏幕">100%</button><button data-img="plus" aria-label="放大">＋</button><button data-img="next" aria-label="下一张">›</button></footer>';
+ document.body.append(box);const stage=box.querySelector('.viewer-stage'),im=stage.querySelector('img');
+ viewer={box,overflow:document.body.style.overflow,focus:document.activeElement,close:()=>history.back(),switchImage:dir=>setImage(index+dir)};
+ document.body.style.overflow='hidden';$('#root').inert=true;
+ let scale=1,x=0,y=0,baseW=0,baseH=0;
+ const pointers=new Map();
+ function paint(){
+  const maxX=Math.max(0,(baseW*scale-stage.clientWidth)/2),maxY=Math.max(0,(baseH*scale-stage.clientHeight)/2);
+  x=Math.max(-maxX,Math.min(maxX,x));y=Math.max(-maxY,Math.min(maxY,y));
+  im.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+  box.querySelector('[data-img=reset]').textContent=Math.round(scale*100)+'%';
+ }
+ function fit(){if(!im.naturalWidth)return;const f=Math.min(1,stage.clientWidth/im.naturalWidth,stage.clientHeight/im.naturalHeight);baseW=im.naturalWidth*f;baseH=im.naturalHeight*f;im.style.width=baseW+'px';im.style.height=baseH+'px';paint()}
+ function zoom(n,cx=stage.clientWidth/2,cy=stage.clientHeight/2){n=Math.min(10,Math.max(1,n));const r=n/scale;x=cx-stage.clientWidth/2-(cx-stage.clientWidth/2-x)*r;y=cy-stage.clientHeight/2-(cy-stage.clientHeight/2-y)*r;scale=n;paint()}
+ function setImage(i){
+  if(i<0||i>=imgs.length)return;
+  index=i;scale=1;x=y=0;
+  route={...route,image:index};history.replaceState(route,'');
+  im.src=imgs[index].currentSrc||imgs[index].src;im.alt=imgs[index].alt||'课程图片';
+  box.querySelector('.viewer-count').textContent=(index+1)+' / '+imgs.length;
+  box.querySelector('[data-img=prev]').disabled=index===0;box.querySelector('[data-img=next]').disabled=index===imgs.length-1;
+  fit();
+ }
+ im.onload=fit;setImage(index);
+ const ro=new ResizeObserver(fit);ro.observe(stage);
+ const oldRemove=box.remove.bind(box);box.remove=()=>{ro.disconnect();oldRemove()};
+ box.querySelector('[data-img=close]').onclick=()=>history.back();
+ box.querySelector('[data-img=prev]').onclick=()=>setImage(index-1);
+ box.querySelector('[data-img=next]').onclick=()=>setImage(index+1);
+ box.querySelector('[data-img=plus]').onclick=()=>zoom(scale*1.4);
+ box.querySelector('[data-img=minus]').onclick=()=>zoom(scale/1.4);
+ box.querySelector('[data-img=reset]').onclick=()=>{scale=1;x=y=0;paint()};
+ stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoom(scale*Math.exp(-e.deltaY*.002),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ stage.ondblclick=e=>{const r=stage.getBoundingClientRect();zoom(scale>1?1:2,e.clientX-r.left,e.clientY-r.top)};
+ const distance=()=>{const [a,b]=pointers.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0};
+ stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})};
+ stage.onpointermove=e=>{const prev=pointers.get(e.pointerId);if(!prev)return;const before=distance();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&before)zoom(scale*distance()/before);else if(pointers.size===1){x+=e.clientX-prev.x;y+=e.clientY-prev.y;paint()}};
+ let lastTap=0,startTap=0,tapX=0,tapY=0;
+ stage.addEventListener('pointerdown',e=>{startTap=pointers.size===1?Date.now():0;tapX=e.clientX;tapY=e.clientY});
+ stage.onpointerup=e=>{pointers.delete(e.pointerId);if(e.pointerType==='touch'&&startTap&&Date.now()-startTap<250&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<15){if(Date.now()-lastTap<320){zoom(scale>1?1:2);lastTap=0}else lastTap=Date.now()}};
+ stage.onpointercancel=e=>pointers.delete(e.pointerId);
+ box.querySelector('[data-img=close]').focus();
+}
+document.addEventListener('keydown',e=>{
+ if(!viewer)return;
+ if(e.key==='Escape'){e.preventDefault();viewer.close()}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();viewer.switchImage(e.key==='ArrowLeft'?-1:1)}
+ if(e.key==='Tab'){const bs=[...viewer.box.querySelectorAll('button:not(:disabled)')];if(e.shiftKey&&document.activeElement===bs[0]){e.preventDefault();bs.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===bs.at(-1)){e.preventDefault();bs[0].focus()}}
+});
+
+let scrollFrame=0;
+window.addEventListener('scroll',()=>{
+ if(!route||viewer||scrollFrame)return;
+ const current=route;
+ scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;if(route===current&&!viewer)rememberRoute()});
+},{passive:true});
+document.addEventListener('click',e=>{const m=$('.more-menu[open]');if(m&&!m.contains(e.target))m.open=false});

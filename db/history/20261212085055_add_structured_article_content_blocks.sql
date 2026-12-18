@@ -1,0 +1,1 @@
+alter table public.kb_articles add column if not exists content_blocks jsonb not null default '[]'::jsonb; comment on column public.kb_articles.content_blocks is 'Structured article outline: chapters, subsections, and editable Markdown content blocks. Numbering is derived from array order.';

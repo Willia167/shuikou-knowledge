@@ -1,0 +1,386 @@
+BEGIN;
+SET LOCAL search_path = public, extensions, pg_catalog;
+CREATE TABLE public.kb_annotations (
+id uuid NOT NULL DEFAULT gen_random_uuid(),
+owner_id uuid NOT NULL,
+article_id uuid NOT NULL,
+quote text NOT NULL,
+prefix text NOT NULL DEFAULT ''::text,
+suffix text NOT NULL DEFAULT ''::text,
+start_offset integer NOT NULL DEFAULT 0,
+end_offset integer NOT NULL DEFAULT 0,
+color text NOT NULL DEFAULT 'yellow'::text,
+note text NOT NULL DEFAULT ''::text,
+created_at timestamp with time zone NOT NULL DEFAULT now(),
+updated_at timestamp with time zone NOT NULL DEFAULT now()
+);
+ALTER TABLE public.kb_annotations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.kb_annotations FROM PUBLIC, anon, authenticated, service_role;
+CREATE TABLE public.kb_article_relations (
+id uuid NOT NULL DEFAULT gen_random_uuid(),
+owner_id uuid NOT NULL DEFAULT auth.uid(),
+from_article_id uuid NOT NULL,
+to_article_id uuid NOT NULL,
+relation_type text NOT NULL DEFAULT 'related'::text,
+created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+ALTER TABLE public.kb_article_relations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.kb_article_relations FROM PUBLIC, anon, authenticated, service_role;
+CREATE TABLE public.kb_articles (
+id uuid NOT NULL DEFAULT gen_random_uuid(),
+owner_id uuid NOT NULL DEFAULT auth.uid(),
+category_id uuid,
+title text NOT NULL,
+slug text NOT NULL,
+summary text NOT NULL DEFAULT ''::text,
+body_md text NOT NULL DEFAULT ''::text,
+status text NOT NULL DEFAULT 'draft'::text,
+difficulty text NOT NULL DEFAULT '基础'::text,
+estimated_minutes integer NOT NULL DEFAULT 10,
+tags text[] NOT NULL DEFAULT '{}'::text[],
+source_label text NOT NULL DEFAULT ''::text,
+source_type text NOT NULL DEFAULT '学习笔记'::text,
+is_featured boolean NOT NULL DEFAULT false,
+published_at timestamp with time zone,
+created_at timestamp with time zone NOT NULL DEFAULT now(),
+updated_at timestamp with time zone NOT NULL DEFAULT now(),
+core_summary text NOT NULL DEFAULT ''::text,
+section_id uuid,
+lesson_order integer NOT NULL DEFAULT 0,
+content_blocks jsonb NOT NULL DEFAULT '[]'::jsonb,
+rating smallint,
+deleted_at timestamp with time zone,
+deleted_from_status text
+);
+ALTER TABLE public.kb_articles ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.kb_articles FROM PUBLIC, anon, authenticated, service_role;
+CREATE TABLE public.kb_assets (
+id uuid NOT NULL DEFAULT gen_random_uuid(),
+owner_id uuid NOT NULL DEFAULT auth.uid(),
+slug text NOT NULL,
+title text NOT NULL,
+description text NOT NULL DEFAULT ''::text,
+asset_type text NOT NULL DEFAULT 'document'::text,
+mime_type text NOT NULL DEFAULT 'application/octet-stream'::text,
+content_base64 text NOT NULL DEFAULT ''::text,
+source_name text NOT NULL DEFAULT ''::text,
+metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+ALTER TABLE public.kb_assets ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.kb_assets FROM PUBLIC, anon, authenticated, service_role;
+CREATE TABLE public.kb_bookmarks (
+id uuid NOT NULL DEFAULT gen_random_uuid(),
+owner_id uuid NOT NULL DEFAULT auth.uid(),
+article_id uuid NOT NULL,
+created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+ALTER TABLE public.kb_bookmarks ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.kb_bookmarks FROM PUBLIC, anon, authenticated, service_role;
+CREATE TABLE public.kb_categories (
+id uuid NOT NULL DEFAULT gen_random_uuid(),
+owner_id uuid NOT NULL DEFAULT auth.uid(),
+slug text NOT NULL,
+name text NOT NULL,
+description text NOT NULL DEFAULT ''::text,
+icon text NOT NULL DEFAULT 'folder'::text,
+sort_order integer NOT NULL DEFAULT 0,
+created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+ALTER TABLE public.kb_categories ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.kb_categories FROM PUBLIC, anon, authenticated, service_role;
+CREATE TABLE public.kb_content_versions (
+id uuid NOT NULL DEFAULT gen_random_uuid(),
+owner_id uuid NOT NULL,
+entity_type text NOT NULL,
+entity_id uuid NOT NULL,
+version_number integer NOT NULL,
+action text NOT NULL,
+snapshot jsonb NOT NULL,
+changed_by uuid,
+changed_at timestamp with time zone NOT NULL DEFAULT now(),
+change_note text NOT NULL DEFAULT ''::text
+);
+ALTER TABLE public.kb_content_versions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.kb_content_versions FROM PUBLIC, anon, authenticated, service_role;
+CREATE TABLE public.kb_curriculum_sections (
+id uuid NOT NULL DEFAULT gen_random_uuid(),
+owner_id uuid NOT NULL,
+title text NOT NULL,
+slug text NOT NULL,
+description text NOT NULL DEFAULT ''::text,
+sort_order integer NOT NULL DEFAULT 0,
+status text NOT NULL DEFAULT 'active'::text,
+created_at timestamp with time zone NOT NULL DEFAULT now(),
+updated_at timestamp with time zone NOT NULL DEFAULT now()
+);
+ALTER TABLE public.kb_curriculum_sections ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.kb_curriculum_sections FROM PUBLIC, anon, authenticated, service_role;
+CREATE TABLE public.kb_learning_progress (
+id uuid NOT NULL DEFAULT gen_random_uuid(),
+owner_id uuid NOT NULL DEFAULT auth.uid(),
+article_id uuid NOT NULL,
+progress_status text NOT NULL DEFAULT 'not_started'::text,
+last_studied_at timestamp with time zone,
+review_count integer NOT NULL DEFAULT 0,
+updated_at timestamp with time zone NOT NULL DEFAULT now()
+);
+ALTER TABLE public.kb_learning_progress ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.kb_learning_progress FROM PUBLIC, anon, authenticated, service_role;
+CREATE TABLE public.kb_notes (
+id uuid NOT NULL DEFAULT gen_random_uuid(),
+owner_id uuid NOT NULL DEFAULT auth.uid(),
+article_id uuid NOT NULL,
+content text NOT NULL DEFAULT ''::text,
+created_at timestamp with time zone NOT NULL DEFAULT now(),
+updated_at timestamp with time zone NOT NULL DEFAULT now()
+);
+ALTER TABLE public.kb_notes ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.kb_notes FROM PUBLIC, anon, authenticated, service_role;
+ALTER TABLE kb_annotations ADD CONSTRAINT kb_annotations_color_check CHECK ((color = ANY (ARRAY['yellow'::text, 'blue'::text, 'green'::text, 'pink'::text])));
+ALTER TABLE kb_annotations ADD CONSTRAINT kb_annotations_nonempty_quote CHECK ((length(quote) > 0));
+ALTER TABLE kb_annotations ADD CONSTRAINT kb_annotations_pkey PRIMARY KEY (id);
+ALTER TABLE kb_article_relations ADD CONSTRAINT kb_article_relations_check CHECK ((from_article_id <> to_article_id));
+ALTER TABLE kb_article_relations ADD CONSTRAINT kb_article_relations_owner_id_from_article_id_to_article_id_key UNIQUE (owner_id, from_article_id, to_article_id, relation_type);
+ALTER TABLE kb_article_relations ADD CONSTRAINT kb_article_relations_pkey PRIMARY KEY (id);
+ALTER TABLE kb_article_relations ADD CONSTRAINT kb_article_relations_relation_type_check CHECK ((relation_type = ANY (ARRAY['related'::text, 'prerequisite'::text, 'deep_dive'::text, 'example'::text])));
+ALTER TABLE kb_articles ADD CONSTRAINT kb_articles_deleted_from_status_check CHECK ((deleted_from_status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text])));
+ALTER TABLE kb_articles ADD CONSTRAINT kb_articles_difficulty_check CHECK ((difficulty = ANY (ARRAY['入门'::text, '基础'::text, '进阶'::text, '专家'::text])));
+ALTER TABLE kb_articles ADD CONSTRAINT kb_articles_estimated_minutes_check CHECK ((estimated_minutes > 0));
+ALTER TABLE kb_articles ADD CONSTRAINT kb_articles_owner_id_slug_key UNIQUE (owner_id, slug);
+ALTER TABLE kb_articles ADD CONSTRAINT kb_articles_pkey PRIMARY KEY (id);
+ALTER TABLE kb_articles ADD CONSTRAINT kb_articles_rating_check CHECK (((rating >= 1) AND (rating <= 5)));
+ALTER TABLE kb_articles ADD CONSTRAINT kb_articles_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text])));
+ALTER TABLE kb_articles ADD CONSTRAINT kb_articles_trash_consistency CHECK ((((deleted_at IS NULL) AND (deleted_from_status IS NULL)) OR ((deleted_at IS NOT NULL) AND (deleted_from_status IS NOT NULL) AND (status = 'archived'::text))));
+ALTER TABLE kb_assets ADD CONSTRAINT kb_assets_owner_id_slug_key UNIQUE (owner_id, slug);
+ALTER TABLE kb_assets ADD CONSTRAINT kb_assets_pkey PRIMARY KEY (id);
+ALTER TABLE kb_bookmarks ADD CONSTRAINT kb_bookmarks_owner_id_article_id_key UNIQUE (owner_id, article_id);
+ALTER TABLE kb_bookmarks ADD CONSTRAINT kb_bookmarks_pkey PRIMARY KEY (id);
+ALTER TABLE kb_categories ADD CONSTRAINT kb_categories_owner_id_slug_key UNIQUE (owner_id, slug);
+ALTER TABLE kb_categories ADD CONSTRAINT kb_categories_pkey PRIMARY KEY (id);
+ALTER TABLE kb_content_versions ADD CONSTRAINT kb_content_versions_action_check CHECK ((action = ANY (ARRAY['created'::text, 'updated'::text, 'deleted'::text])));
+ALTER TABLE kb_content_versions ADD CONSTRAINT kb_content_versions_entity_type_check CHECK ((entity_type = ANY (ARRAY['article'::text, 'section'::text])));
+ALTER TABLE kb_content_versions ADD CONSTRAINT kb_content_versions_owner_id_entity_type_entity_id_version__key UNIQUE (owner_id, entity_type, entity_id, version_number);
+ALTER TABLE kb_content_versions ADD CONSTRAINT kb_content_versions_pkey PRIMARY KEY (id);
+ALTER TABLE kb_curriculum_sections ADD CONSTRAINT kb_curriculum_sections_owner_id_slug_key UNIQUE (owner_id, slug);
+ALTER TABLE kb_curriculum_sections ADD CONSTRAINT kb_curriculum_sections_pkey PRIMARY KEY (id);
+ALTER TABLE kb_curriculum_sections ADD CONSTRAINT kb_curriculum_sections_status_check CHECK ((status = ANY (ARRAY['active'::text, 'archived'::text])));
+ALTER TABLE kb_learning_progress ADD CONSTRAINT kb_learning_progress_owner_id_article_id_key UNIQUE (owner_id, article_id);
+ALTER TABLE kb_learning_progress ADD CONSTRAINT kb_learning_progress_pkey PRIMARY KEY (id);
+ALTER TABLE kb_learning_progress ADD CONSTRAINT kb_learning_progress_progress_status_check CHECK ((progress_status = ANY (ARRAY['not_started'::text, 'in_progress'::text, 'understood'::text, 'needs_review'::text])));
+ALTER TABLE kb_notes ADD CONSTRAINT kb_notes_owner_id_article_id_key UNIQUE (owner_id, article_id);
+ALTER TABLE kb_notes ADD CONSTRAINT kb_notes_pkey PRIMARY KEY (id);
+ALTER TABLE kb_annotations ADD CONSTRAINT kb_annotations_article_id_fkey FOREIGN KEY (article_id) REFERENCES kb_articles(id) ON DELETE CASCADE;
+ALTER TABLE kb_annotations ADD CONSTRAINT kb_annotations_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE kb_article_relations ADD CONSTRAINT kb_article_relations_from_article_id_fkey FOREIGN KEY (from_article_id) REFERENCES kb_articles(id) ON DELETE CASCADE;
+ALTER TABLE kb_article_relations ADD CONSTRAINT kb_article_relations_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE kb_article_relations ADD CONSTRAINT kb_article_relations_to_article_id_fkey FOREIGN KEY (to_article_id) REFERENCES kb_articles(id) ON DELETE CASCADE;
+ALTER TABLE kb_articles ADD CONSTRAINT kb_articles_category_id_fkey FOREIGN KEY (category_id) REFERENCES kb_categories(id) ON DELETE SET NULL;
+ALTER TABLE kb_articles ADD CONSTRAINT kb_articles_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE kb_articles ADD CONSTRAINT kb_articles_section_id_fkey FOREIGN KEY (section_id) REFERENCES kb_curriculum_sections(id) ON DELETE SET NULL;
+ALTER TABLE kb_assets ADD CONSTRAINT kb_assets_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE kb_bookmarks ADD CONSTRAINT kb_bookmarks_article_id_fkey FOREIGN KEY (article_id) REFERENCES kb_articles(id) ON DELETE CASCADE;
+ALTER TABLE kb_bookmarks ADD CONSTRAINT kb_bookmarks_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE kb_categories ADD CONSTRAINT kb_categories_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE kb_content_versions ADD CONSTRAINT kb_content_versions_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE kb_content_versions ADD CONSTRAINT kb_content_versions_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE kb_curriculum_sections ADD CONSTRAINT kb_curriculum_sections_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE kb_learning_progress ADD CONSTRAINT kb_learning_progress_article_id_fkey FOREIGN KEY (article_id) REFERENCES kb_articles(id) ON DELETE CASCADE;
+ALTER TABLE kb_learning_progress ADD CONSTRAINT kb_learning_progress_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE kb_notes ADD CONSTRAINT kb_notes_article_id_fkey FOREIGN KEY (article_id) REFERENCES kb_articles(id) ON DELETE CASCADE;
+ALTER TABLE kb_notes ADD CONSTRAINT kb_notes_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+CREATE INDEX kb_articles_tags_idx ON public.kb_articles USING gin (tags);
+CREATE INDEX kb_articles_section_order_idx ON public.kb_articles USING btree (owner_id, section_id, status, lesson_order, created_at);
+CREATE INDEX kb_versions_entity_idx ON public.kb_content_versions USING btree (owner_id, entity_type, entity_id, version_number DESC);
+CREATE INDEX kb_articles_category_idx ON public.kb_articles USING btree (owner_id, category_id, updated_at DESC);
+CREATE INDEX kb_assets_owner_type_idx ON public.kb_assets USING btree (owner_id, asset_type);
+CREATE INDEX kb_articles_owner_status_idx ON public.kb_articles USING btree (owner_id, status, updated_at DESC);
+CREATE INDEX kb_sections_owner_order_idx ON public.kb_curriculum_sections USING btree (owner_id, status, sort_order, created_at);
+CREATE INDEX kb_annotations_owner_article_idx ON public.kb_annotations USING btree (owner_id, article_id, created_at DESC);
+CREATE OR REPLACE FUNCTION public.kb_capture_content_version()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog'
+AS $function$
+declare
+  v_owner uuid;
+  v_entity_type text;
+  v_entity_id uuid;
+  v_snapshot jsonb;
+  v_action text;
+  v_next_version integer;
+begin
+  if TG_RELID not in ('public.kb_articles'::regclass,'public.kb_curriculum_sections'::regclass) or TG_WHEN <> 'AFTER' or TG_LEVEL <> 'ROW' then
+    raise exception 'Invalid version trigger source';
+  end if;
+  v_entity_type := case when TG_TABLE_NAME = 'kb_articles' then 'article' else 'section' end;
+  if TG_OP = 'DELETE' then
+    v_owner := OLD.owner_id;
+    v_entity_id := OLD.id;
+    v_snapshot := to_jsonb(OLD);
+    v_action := 'deleted';
+  elsif TG_OP = 'INSERT' then
+    v_owner := NEW.owner_id;
+    v_entity_id := NEW.id;
+    v_snapshot := to_jsonb(NEW);
+    v_action := 'created';
+  else
+    v_owner := OLD.owner_id;
+    v_entity_id := OLD.id;
+    v_snapshot := to_jsonb(OLD);
+    v_action := 'updated';
+  end if;
+
+  select coalesce(max(version_number),0)+1 into v_next_version
+  from public.kb_content_versions
+  where owner_id=v_owner and entity_type=v_entity_type and entity_id=v_entity_id;
+
+  insert into public.kb_content_versions
+    (owner_id,entity_type,entity_id,version_number,action,snapshot,changed_by)
+  values
+    (v_owner,v_entity_type,v_entity_id,v_next_version,v_action,v_snapshot,auth.uid());
+
+  if TG_OP='DELETE' then return OLD; end if;
+  return NEW;
+end;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.kb_markdown_to_blocks(p_text text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare
+  v_lines text[] := regexp_split_to_array(coalesce(p_text,''), E'\n');
+  v_line text;
+  v_heading text;
+  v_chapters jsonb := '[]'::jsonb;
+  v_sections jsonb := '[]'::jsonb;
+  v_ch_title text := null;
+  v_sec_title text := null;
+  v_sec_content text := '';
+  v_skip_core boolean := false;
+  i integer;
+begin
+  for i in 1..coalesce(array_length(v_lines,1),0) loop
+    v_line := v_lines[i];
+    if v_line ~ '^#\s+' then
+      continue;
+    elsif v_line ~ '^##\s+' then
+      if not v_skip_core then
+        if v_ch_title is null and v_sec_content <> '' then v_ch_title := '课程内容'; end if;
+        if v_ch_title is not null then
+          if v_sec_title is not null or v_sec_content <> '' then
+            v_sections := v_sections || jsonb_build_array(jsonb_build_object('id',gen_random_uuid()::text,'title',coalesce(v_sec_title,''),'content',v_sec_content));
+          end if;
+          if jsonb_array_length(v_sections)=0 then
+            v_sections := jsonb_build_array(jsonb_build_object('id',gen_random_uuid()::text,'title','','content',''));
+          end if;
+          v_chapters := v_chapters || jsonb_build_array(jsonb_build_object('id',gen_random_uuid()::text,'title',v_ch_title,'sections',v_sections));
+        end if;
+      end if;
+      v_heading := btrim(regexp_replace(v_line,'^##\s+',''));
+      if v_heading in ('核心概括','本课核心概括') then
+        v_skip_core := true; v_ch_title := null; v_sections := '[]'::jsonb; v_sec_title := null; v_sec_content := '';
+      else
+        v_skip_core := false;
+        v_ch_title := btrim(regexp_replace(v_heading,'^(第[一二三四五六七八九十百0-9]+章[[:space:]]*|[一二三四五六七八九十百]+[、.．][[:space:]]*|[0-9]+(\.[0-9]+)*[.、)）]?[[:space:]]*)',''));
+        if v_ch_title = '' then v_ch_title := v_heading; end if;
+        v_sections := '[]'::jsonb; v_sec_title := null; v_sec_content := '';
+      end if;
+      continue;
+    elsif v_line ~ '^###[[:space:]]+' then
+      if v_skip_core then continue; end if;
+      if v_ch_title is null then v_ch_title := '课程内容'; end if;
+      if v_sec_title is not null or v_sec_content <> '' then
+        v_sections := v_sections || jsonb_build_array(jsonb_build_object('id',gen_random_uuid()::text,'title',coalesce(v_sec_title,''),'content',v_sec_content));
+      end if;
+      v_heading := btrim(regexp_replace(v_line,'^###[[:space:]]+',''));
+      v_sec_title := btrim(regexp_replace(v_heading,'^(第[一二三四五六七八九十百0-9]+节[[:space:]]*|[0-9]+(\.[0-9]+)*[.、)）]?[[:space:]]*)',''));
+      if v_sec_title = '' then v_sec_title := v_heading; end if;
+      v_sec_content := '';
+      continue;
+    end if;
+    if v_skip_core then continue; end if;
+    if v_sec_content = '' then v_sec_content := v_line;
+    else v_sec_content := v_sec_content || E'\n' || v_line;
+    end if;
+  end loop;
+  if not v_skip_core then
+    if v_ch_title is null and v_sec_content <> '' then v_ch_title := '课程内容'; end if;
+    if v_ch_title is not null then
+      if v_sec_title is not null or v_sec_content <> '' then
+        v_sections := v_sections || jsonb_build_array(jsonb_build_object('id',gen_random_uuid()::text,'title',coalesce(v_sec_title,''),'content',v_sec_content));
+      end if;
+      if jsonb_array_length(v_sections)=0 then v_sections := jsonb_build_array(jsonb_build_object('id',gen_random_uuid()::text,'title','','content','')); end if;
+      v_chapters := v_chapters || jsonb_build_array(jsonb_build_object('id',gen_random_uuid()::text,'title',v_ch_title,'sections',v_sections));
+    end if;
+  end if;
+  if jsonb_array_length(v_chapters)=0 then
+    v_chapters := jsonb_build_array(jsonb_build_object('id',gen_random_uuid()::text,'title','课程内容','sections',jsonb_build_array(jsonb_build_object('id',gen_random_uuid()::text,'title','','content',coalesce(p_text,'')))));
+  end if;
+  return v_chapters;
+end;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.kb_touch_updated_at()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog'
+AS $function$ begin new.updated_at = now(); return new; end; $function$
+;
+CREATE TRIGGER kb_articles_touch_updated_at BEFORE UPDATE ON public.kb_articles FOR EACH ROW EXECUTE FUNCTION kb_touch_updated_at();
+CREATE TRIGGER kb_notes_touch_updated_at BEFORE UPDATE ON public.kb_notes FOR EACH ROW EXECUTE FUNCTION kb_touch_updated_at();
+CREATE TRIGGER kb_progress_touch_updated_at BEFORE UPDATE ON public.kb_learning_progress FOR EACH ROW EXECUTE FUNCTION kb_touch_updated_at();
+CREATE TRIGGER kb_sections_version_capture AFTER INSERT OR DELETE OR UPDATE ON public.kb_curriculum_sections FOR EACH ROW EXECUTE FUNCTION kb_capture_content_version();
+CREATE TRIGGER kb_sections_touch_updated_at BEFORE UPDATE ON public.kb_curriculum_sections FOR EACH ROW EXECUTE FUNCTION kb_touch_updated_at();
+CREATE TRIGGER kb_articles_version_capture AFTER INSERT OR DELETE OR UPDATE OF title, summary, body_md, core_summary, content_blocks, category_id, section_id, lesson_order, status, difficulty, estimated_minutes, tags, source_label, source_type, is_featured, published_at ON public.kb_articles FOR EACH ROW EXECUTE FUNCTION kb_capture_content_version();
+REVOKE ALL ON FUNCTION public.kb_capture_content_version() FROM PUBLIC, anon, authenticated, service_role;
+INSERT INTO storage.buckets(id,name,public,file_size_limit,allowed_mime_types) VALUES ('kb-private-assets','kb-private-assets',false,10485760,ARRAY['image/webp','image/png','image/jpeg','application/pdf']);
+CREATE POLICY "kb_private_assets_select" ON storage.objects FOR SELECT TO authenticated USING (((bucket_id = 'kb-private-assets'::text) AND (owner_id = (( SELECT auth.uid() AS uid))::text) AND (( SELECT auth.uid() AS uid) = '__TEST_OWNER_UUID__'::uuid)));
+CREATE POLICY "kb_private_assets_insert" ON storage.objects FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'kb-private-assets'::text) AND (owner_id = (( SELECT auth.uid() AS uid))::text) AND (( SELECT auth.uid() AS uid) = '__TEST_OWNER_UUID__'::uuid)));
+CREATE POLICY "kb_private_assets_update" ON storage.objects FOR UPDATE TO authenticated USING (((bucket_id = 'kb-private-assets'::text) AND (owner_id = (( SELECT auth.uid() AS uid))::text) AND (( SELECT auth.uid() AS uid) = '__TEST_OWNER_UUID__'::uuid))) WITH CHECK (((bucket_id = 'kb-private-assets'::text) AND (owner_id = (( SELECT auth.uid() AS uid))::text) AND (( SELECT auth.uid() AS uid) = '__TEST_OWNER_UUID__'::uuid)));
+CREATE POLICY "kb_private_assets_delete" ON storage.objects FOR DELETE TO authenticated USING (((bucket_id = 'kb-private-assets'::text) AND (owner_id = (( SELECT auth.uid() AS uid))::text) AND (( SELECT auth.uid() AS uid) = '__TEST_OWNER_UUID__'::uuid)));
+CREATE POLICY "kb_categories_owner_all" ON public.kb_categories FOR ALL TO authenticated USING (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id))) WITH CHECK (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id)));
+CREATE POLICY "kb_articles_owner_all" ON public.kb_articles FOR ALL TO authenticated USING (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id))) WITH CHECK (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id)));
+CREATE POLICY "kb_assets_owner_all" ON public.kb_assets FOR ALL TO authenticated USING (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id))) WITH CHECK (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id)));
+CREATE POLICY "kb_bookmarks_owner_all" ON public.kb_bookmarks FOR ALL TO authenticated USING (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id))) WITH CHECK (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id)));
+CREATE POLICY "kb_notes_owner_all" ON public.kb_notes FOR ALL TO authenticated USING (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id))) WITH CHECK (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id)));
+CREATE POLICY "kb_progress_owner_all" ON public.kb_learning_progress FOR ALL TO authenticated USING (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id))) WITH CHECK (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id)));
+CREATE POLICY "kb_relations_owner_all" ON public.kb_article_relations FOR ALL TO authenticated USING (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id))) WITH CHECK (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id)));
+CREATE POLICY "kb_sections_owner_all" ON public.kb_curriculum_sections FOR ALL TO authenticated USING (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id))) WITH CHECK (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id)));
+CREATE POLICY "kb_versions_owner_select" ON public.kb_content_versions FOR SELECT TO authenticated USING (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id)));
+CREATE POLICY "kb_versions_owner_insert" ON public.kb_content_versions FOR INSERT TO authenticated WITH CHECK (((owner_id = '__TEST_OWNER_UUID__'::uuid) AND (( SELECT auth.uid() AS uid) = owner_id)));
+CREATE POLICY "Users can manage own course annotations" ON public.kb_annotations FOR ALL TO authenticated USING ((owner_id = auth.uid())) WITH CHECK ((owner_id = auth.uid()));
+GRANT REFERENCES, TRUNCATE, TRIGGER ON public.kb_annotations TO anon;
+GRANT TRIGGER, REFERENCES, TRUNCATE, UPDATE, SELECT, INSERT, DELETE ON public.kb_annotations TO authenticated;
+GRANT TRUNCATE, TRIGGER, REFERENCES ON public.kb_annotations TO service_role;
+GRANT TRUNCATE, TRIGGER, REFERENCES ON public.kb_article_relations TO anon;
+GRANT TRUNCATE, SELECT, INSERT, DELETE, UPDATE, TRIGGER, REFERENCES ON public.kb_article_relations TO authenticated;
+GRANT TRIGGER, TRUNCATE, REFERENCES ON public.kb_article_relations TO service_role;
+GRANT TRUNCATE, TRIGGER, REFERENCES ON public.kb_articles TO anon;
+GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.kb_articles TO authenticated;
+GRANT REFERENCES, TRIGGER, TRUNCATE ON public.kb_articles TO service_role;
+GRANT TRIGGER, TRUNCATE, REFERENCES ON public.kb_assets TO anon;
+GRANT INSERT, DELETE, TRIGGER, REFERENCES, TRUNCATE, UPDATE, SELECT ON public.kb_assets TO authenticated;
+GRANT TRUNCATE, TRIGGER, REFERENCES ON public.kb_assets TO service_role;
+GRANT TRIGGER, REFERENCES, TRUNCATE ON public.kb_bookmarks TO anon;
+GRANT TRIGGER, INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES ON public.kb_bookmarks TO authenticated;
+GRANT TRIGGER, TRUNCATE, REFERENCES ON public.kb_bookmarks TO service_role;
+GRANT TRIGGER, REFERENCES, TRUNCATE ON public.kb_categories TO anon;
+GRANT DELETE, TRUNCATE, REFERENCES, TRIGGER, INSERT, SELECT, UPDATE ON public.kb_categories TO authenticated;
+GRANT TRIGGER, REFERENCES, TRUNCATE ON public.kb_categories TO service_role;
+GRANT TRUNCATE, TRIGGER, REFERENCES ON public.kb_content_versions TO anon;
+GRANT SELECT, TRUNCATE, TRIGGER, REFERENCES ON public.kb_content_versions TO authenticated;
+GRANT REFERENCES, TRIGGER, TRUNCATE ON public.kb_content_versions TO service_role;
+GRANT REFERENCES, TRUNCATE, TRIGGER ON public.kb_curriculum_sections TO anon;
+GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.kb_curriculum_sections TO authenticated;
+GRANT TRIGGER, REFERENCES, TRUNCATE ON public.kb_curriculum_sections TO service_role;
+GRANT TRUNCATE, REFERENCES, TRIGGER ON public.kb_learning_progress TO anon;
+GRANT REFERENCES, INSERT, SELECT, UPDATE, DELETE, TRUNCATE, TRIGGER ON public.kb_learning_progress TO authenticated;
+GRANT TRUNCATE, REFERENCES, TRIGGER ON public.kb_learning_progress TO service_role;
+GRANT REFERENCES, TRUNCATE, TRIGGER ON public.kb_notes TO anon;
+GRANT INSERT, TRIGGER, REFERENCES, TRUNCATE, DELETE, UPDATE, SELECT ON public.kb_notes TO authenticated;
+GRANT TRUNCATE, REFERENCES, TRIGGER ON public.kb_notes TO service_role;
+COMMIT;
