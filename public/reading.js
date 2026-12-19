@@ -75,7 +75,7 @@ window.addEventListener('popstate',async e=>{
  }
 });
 function prepareReading(){
- const root=$('#read-markdown');if(!root)return;
+ const root=$('#read-markdown');if(!root)return;ctLesson(root);
  // Hide exact duplicate summaries while retaining DOM text for saved annotation offsets.
  const norm=t=>String(t||'').replace(/\s+/g,'').trim();
  const summary=norm(S.activeArticle?.core_summary);
@@ -164,3 +164,23 @@ window.addEventListener('scroll',()=>{
  scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;if(route===current&&!viewer)rememberRoute()});
 },{passive:true});
 document.addEventListener('click',e=>{const m=$('.more-menu[open]');if(m&&!m.contains(e.target))m.open=false});
+
+function ctLesson(root){
+ for(const img of root.querySelectorAll('img[src*="ct19-"]')){
+ const calc=img.src.includes('ct19-1.')
+ if(!calc&&!img.src.includes('ct19-6.'))continue
+ const box=document.createElement('div')
+ box.style='padding:14px;background:#eff7f5;border-radius:14px;margin:12px 0'
+ box.innerHTML=calc?'<b>理想变比计算</b><label>一次额定电流 A<input type="number" min="1" value="1200"></label><label>二次额定电流 A<select><option>1</option><option>5</option></select></label><label>一次实际电流 A<input type="number" min="0" value="600"></label><output></output>':'<label>单侧削顶程度<input type="range" value="60"></label><canvas width="680" height="180" style="width:100%"></canvas>'
+ img.closest('p')?.after(box)
+ if(!box.isConnected)img.after(box)
+ box.oninput=()=>{
+ const [a,b,c]=box.querySelectorAll('input,select')
+ if(calc){box.querySelector('output').textContent=a.value>0&&c.value!==''&&c.value>=0?'理想二次电流 = '+(+c.value*b.value/a.value).toFixed(3)+' A':'请输入有效电流';return}
+ const g=box.querySelector('canvas').getContext('2d')
+ g.clearRect(0,0,680,180)
+ for(let j=0;j<2;j++){g.strokeStyle=j?'#097a67':'#bbbec2';g.lineWidth=4;g.beginPath();for(let x=0;x<680;x++)g.lineTo(x,90-78*Math.min(1-j*a.value/100,Math.sin(x/54)));g.stroke()}
+ }
+ box.oninput()
+ }
+}
