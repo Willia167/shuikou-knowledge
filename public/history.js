@@ -27,6 +27,7 @@ async function loadVersions(){
  let bin=false,busy=false,sequence=0
  S.versions=[]
  function render(){
+  if(menu.matches(":popover-open"))menu.hidePopover()
   const rows=S.versions.filter(v=>Boolean(v.removed_at)===bin)
   const groups=new Map()
   for(const v of rows){
@@ -112,7 +113,46 @@ async function loadVersions(){
   $$('.vh-toggle button').forEach(x=>x.setAttribute('aria-pressed',String(b===x)))
   render()
  })
+ const menu=document.createElement('div')
+ menu.className='version-menu'
+ menu.setAttribute('popover','auto')
+ list.after(menu)
+ function options(button,x,y){
+  const row=S.versions.find(v=>v.id===button.dataset.vprev)
+  const course=S.articles.find(a=>a.id===row?.entity_id)
+  if(!course||busy||!button.isConnected)return
+  menu.innerHTML='<strong>版本 '+row.version_number+'</strong><time>'+versionTime(row.changed_at)+'</time><button>'+courseIcon('trash')+(bin?'永久删除':'删除')+'</button>'
+  const action=menu.querySelector('button')
+  action.onclick=()=>{
+   menu.hidePopover()
+   change(course,[row],bin?'purge':'remove')
+  }
+  menu.showPopover()
+  const r=button.getBoundingClientRect()
+  menu.style.left=Math.max(8,Math.min(x||r.left,innerWidth-menu.offsetWidth-10))+'px'
+  menu.style.top=Math.max(8,Math.min(y||r.bottom,innerHeight-menu.offsetHeight-10))+'px'
+  action.focus({preventScroll:true})
+ }
+ list.oncontextmenu=e=>{
+  const b=e.target.closest('[data-vprev]')
+  if(!b)return
+  e.preventDefault()
+  clearTimeout(hold)
+  options(b,e.clientX,e.clientY)
+ }
+ let hold,held
+ list.onpointerdown=e=>{
+  clearTimeout(hold)
+  held=null
+  const b=e.target.closest('[data-vprev]')
+  if(b&&e.pointerType==='touch')hold=setTimeout(()=>{
+    held=b
+    options(b,e.clientX,e.clientY)
+  },520)
+ }
+ list.onpointerup=list.onpointercancel=list.onpointerleave=()=>clearTimeout(hold)
  list.onclick=e=>{
+  if(held&&e.target.closest("[data-vprev]")===held){held=null;return}
   const card=e.target.closest('[data-course]'),b=e.target.closest('button')
   if(!card||!b||busy)return
   const a=S.articles.find(x=>x.id===card.dataset.course)

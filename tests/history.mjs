@@ -38,7 +38,10 @@ export async function historyUI(p,hit,wait,action,nav,sql){
  await wait('[data-vprev]')
  assert.equal(await p.locator('.vh-card').count(),4)
  const card='[data-course="'+current+'"]'
- await hit(card+' [data-vprev]');await hit('#mb [data-op=remove]')
+ await p.locator(card+' [data-vprev]').first().click({button:'right'})
+ await wait('.version-menu time')
+ await hit('.version-menu button')
+ await p.waitForFunction(([selector,count])=>document.querySelectorAll(selector+' [data-vprev]').length===count-1,[card,n])
  await p.waitForFunction(()=>!document.querySelector('#mb'))
  await hit('[data-bin="1"]');await hit(card+' [data-op=undo]')
  await p.waitForFunction(()=>!document.querySelector('.vh-card'))

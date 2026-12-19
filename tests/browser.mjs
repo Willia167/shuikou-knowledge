@@ -149,6 +149,7 @@ for(const mobile of [false,true]){
  await p.evaluate(()=>window.scrollTo(0,730))
  await p.waitForFunction(()=>scrollY>600)
  await nav('sections');await p.goBack()
+ if(mobile){await wait('.more-grid');await p.goBack()}
  await p.waitForFunction(()=>S.view==='article'&&scrollY>500)
  ok('version restore and back scroll')
  await nav('library');await p.fill('#search','示例')

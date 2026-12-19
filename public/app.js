@@ -147,29 +147,25 @@ function library() {
   );
 }
 function sections() {
-  return (
-    '<div class="head"><div><div class="eyebrow">CURRICULUM</div><h1>课程目录</h1></div></div><div class="panel">' +
-    S.sections
-      .map(
-        (s) =>
-          '<div class="row"><div><b>' +
-          esc(s.title) +
-          '</b><div class="small">' +
-          esc(s.description || "") +
-          '</div></div><span class="pill">' +
-          S.articles.filter(
-            (a) => a.section_id === s.id && a.status === "published",
-          ).length +
-          " 篇课程</span></div>",
-      )
-      .join("") +
-    "</div>"
-  );
+  const groups=new Map()
+  for(const a of S.articles){
+    if(a.status!=='published'||a.deleted_at)continue
+    if(!groups.has(a.section_id))groups.set(a.section_id,[])
+    groups.get(a.section_id).push(a)
+  }
+  const cards=S.sections.map((s,i)=>{
+    const items=groups.get(s.id)||[]
+    const heading='<span class="shelf-icon">'+navIcon(['library','sections','file'][i%3])+'</span><strong>'+esc(s.title)+'</strong><span class="shelf-count">'+items.length+' 门</span>'
+    const body=s.description?'<p>'+esc(s.description)+'</p>':''
+    if(!items.length)return '<section class="shelf vacant"><div>'+heading+'</div>'+body+'</section>'
+    return '<details class="shelf"><summary>'+heading+body+'</summary>'+items.map(a=>'<button data-shelf="'+esc(a.id)+'">'+esc(a.title)+navIcon('arrow')+'</button>').join('')+'</details>'
+  })
+  return '<div class="head"><div><h1>课程目录</h1></div></div><div class="shelves">'+(cards.join('')||'<div class="empty">暂无课程目录</div>')+'</div>'
 }
 function archives() {
   let l = S.articles.filter((a) => a.status === "archived" && !a.deleted_at);
   return (
-    '<div class="head"><div><div class="eyebrow">ARCHIVE</div><h1>归档</h1></div></div><div id="archive-help" hidden>归档不会物理删除内容，历史版本保留。</div><div class="panel">' +
+    '<div class="head"><div><div class="eyebrow">ARCHIVE</div><h1>归档</h1></div></div><div class="panel">' +
     (l
       .map(
         (a) =>
@@ -208,32 +204,14 @@ function assets() {
   );
 }
 function annotations() {
-  return (
-    '<div class="head"><div><div class="eyebrow">PERSONAL ANNOTATIONS</div><h1>' +
-    (S.annotationFilter ? "本课标注" : "标注") +
-    '</h1></div></div><div class="panel">' +
-    (S.annotations.length
-      ? S.annotations
-          .map((x) => {
-            let a = S.articles.find((y) => y.id === x.article_id);
-            return (
-              '<div class="annotation-row"><div><b>' +
-              esc(a?.title || "已归档") +
-              '</b><div><span class="mark mark-' +
-              esc(x.color) +
-              '">' +
-              esc(x.quote) +
-              "</span></div>" +
-              (x.note ? "<p>" + esc(x.note) + "</p>" : "") +
-              '</div><button class="btn soft" data-annotation-open="' +
-              x.id +
-              '">查看原文</button></div>'
-            );
-          })
-          .join("")
-      : '<div class="empty">还没有高亮或批注。</div>') +
-    "</div>"
-  );
+  const articles=new Map(S.articles.map(a=>[a.id,a.title]))
+  const cards=S.annotations.map(x=>
+    '<article class="excerpt"><header>'+navIcon('file')+'<strong>'+esc(articles.get(x.article_id)||'已归档')+'</strong></header>'+
+    '<blockquote><span class="mark mark-'+esc(x.color)+'">'+esc(x.quote)+'</span></blockquote>'+
+    (x.note?'<p>'+navIcon('annotations')+'<span>'+esc(x.note)+'</span></p>':'')+
+    '<button data-annotation-open="'+esc(x.id)+'">查看原文'+navIcon('arrow')+'</button></article>')
+  return '<div class="head"><div><h1>'+label()+'</h1></div></div><div class="excerpts">'+
+    (cards.join('')||'<div class="empty">还没有高亮或批注。</div>')+'</div>'
 }
 function renderView() {
   let f =
@@ -266,14 +244,8 @@ function renderApp() {
   }
   renderView();
   if(S.view==="archives"){
-    const help=$("#archive-help")
-    const titles=document.querySelectorAll(".crumb b, #page .head h1")
-    for(const title of titles){
-      title.innerHTML='<button class="archive-title" aria-controls="archive-help" aria-expanded="false">归档<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>'
-      title.firstElementChild.onclick=()=>{
-        help.hidden=!help.hidden
-        for(const button of document.querySelectorAll(".archive-title"))button.setAttribute("aria-expanded",String(!help.hidden))
-      }
+    for(const title of document.querySelectorAll(".crumb b, #page .head h1")){
+      title.innerHTML='<span class="archive-title" tabindex="0" aria-description="归档不会物理删除内容，历史版本保留。">归档<span role="tooltip">归档不会物理删除内容，历史版本保留。</span></span>'
     }
   }
   bindOverview();
@@ -288,6 +260,7 @@ function renderApp() {
   };
 }
 function wire() {
+  document.querySelectorAll("[data-shelf]").forEach(b=>b.onclick=()=>openArticle(b.dataset.shelf))
   $$("[data-view]").forEach((b) => (b.onclick = () => (S.view==="editor"&&b.closest("#page")?returnPage():go(b.dataset.view))));
   $$("[data-back]").forEach(b=>b.onclick=()=>returnPage());
   $$('[data-action="new"]').forEach(
